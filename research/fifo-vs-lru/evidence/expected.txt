@@ -1,0 +1,3 @@
+Requests: ABACB
+FIFO: MMHMH (3 misses)
+LRU: MMHMM (4 misses)

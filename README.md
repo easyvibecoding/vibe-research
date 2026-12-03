@@ -23,11 +23,17 @@ python3 research.py replay my-topic
 
 從 repo 根目錄開新對話，直接貼研究問題。例如「如果兩組的平均值都上升，合併後的平均值可能下降嗎？」想指定工作流時，Codex 可用 `$vibe-research`。Claude Code 和 Gemini CLI 的入口都只匯入 `AGENTS.md`。其他 Agent 若不會自動載入，請它先讀 `AGENTS.md` 和 `docs/contract.md` 就能走同一套流程。
 
+如果你希望連第一個反例都能用程式重跑，在提問末尾加一句「請跑一次機器 replay」。只想先拿到可信答案時，簡短的手算見證也可以保留。
+
 ## 研究索引
 
 | 題目 | 第一份可核對的成果 |
 | --- | --- |
 | [分組中位數](research/median-of-medians/README.md) | 等大分組也不能用「中位數的中位數」代替合併後中位數。整數精確反例。 |
 | [字串比對提前停止](research/early-exit-search/README.md) | 與逐位置完整比對基準比較，在固定合成窮舉語料上少做 25% 的字元比較，匹配數不變。也保留無法節省的輸入。 |
+| [最長會議優先](research/longest-first-meetings/README.md) | Codex 新會話產生三個區間的精確反例，手算得到貪婪法選 1 場、最佳解選 2 場。 |
+| [兩格快取 FIFO 對 LRU](research/fifo-vs-lru/README.md) | Codex 新會話用 `ABACB` 找到 FIFO 未命中 3 次、LRU 4 次的精確反例，並完成機器重跑。 |
+
+實機計時、獨立核對和其他 Agent 的驗證狀態見 [v0.1 驗收紀錄](docs/validation.md)。
 
 本框架借用 `math` 的分題索引、穩定主張 ID、直接依賴、驗證範圍與重跑入口，沒有移植它的研究或發表流程。[固定版本的工作約定](https://github.com/easyvibecoding/math/blob/2aae797f844c8e862bb5ace7b43789b89df73e2f/AGENTS.md)、[主張索引](https://github.com/easyvibecoding/math/blob/2aae797f844c8e862bb5ace7b43789b89df73e2f/research/claim-index.md)、[重跑範例](https://github.com/easyvibecoding/math/blob/2aae797f844c8e862bb5ace7b43789b89df73e2f/research/benchmark-replay/README.md)。

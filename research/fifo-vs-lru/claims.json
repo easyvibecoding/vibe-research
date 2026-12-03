@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "topic": "fifo-vs-lru",
+  "question": "Can an initially empty two-entry FIFO cache have fewer misses than an initially empty two-entry LRU cache on a request sequence of length at most six over A, B, C?",
+  "artifacts": {
+    "program": {
+      "path": "reproduce.py",
+      "sha256": "3bdf32ca90f36e069bc219cadfb92d22519b89d63b26e667645d0a702f479807"
+    },
+    "witness": {
+      "path": "evidence/witness.txt",
+      "sha256": "2f04cc255771807d66c41fca84f6b81dea76714e8fd15ba9deacfcd581bb1113"
+    },
+    "output": {
+      "path": "evidence/expected.txt",
+      "sha256": "2bbdbfe78dee02a1bccc23c621fee861997326f960ec0032472bd897474693c5"
+    }
+  },
+  "sources": {},
+  "claims": [
+    {
+      "id": "fifo-vs-lru:C001",
+      "kind": "counterexample",
+      "statement": "ABACB refutes the assertion that FIFO never has fewer misses than LRU within this scope. FIFO has 3 misses and LRU has 4.",
+      "scope": "Initially empty caches of capacity two, with insertion on misses and standard FIFO or LRU eviction, on sequences of length at most six over A, B, C.",
+      "depends_on": [],
+      "evidence": [
+        "witness",
+        "program",
+        "output"
+      ]
+    }
+  ],
+  "replay": {
+    "entry": "program",
+    "expected": "output",
+    "inputs": [
+      "witness"
+    ]
+  }
+}

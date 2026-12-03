@@ -14,9 +14,7 @@ integer endpoints. It does not quantify how poorly the rule can do.
 
 [Exact witness and proof](evidence/witness.md) · [Manual replay](REPLAY.md)
 
-Review: checked the lengths and all three pairwise relationships by hand.
-No machine recipe or independent review was used. No failed attempts
-affected the result.
+The fresh Codex session checked the lengths and all three pairwise relationships by hand. A separate acceptance check subsequently enumerated all subsets to confirm the optimal count. There is no machine recipe registered for this topic. No failed attempts affected the result.
 
 If a quantitative guarantee is needed, the next question is how small
 the ratio of the greedy count to the optimum can get.
