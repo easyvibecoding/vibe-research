@@ -17,7 +17,7 @@
     },
     "literature": {
       "path": "evidence/sources.md",
-      "sha256": "248bec1a72684fa379bb4a7d3be299bafb55ebe2aad726551bb71b53b9e0a5ee"
+      "sha256": "bc51774919244fd65e74493617ef8c0b2d4ff17d64b51a550fb4925ec42c4fa0"
     },
     "program": {
       "path": "VibeProof.lean",
@@ -26,6 +26,10 @@
     "toolchain": {
       "path": "lean-toolchain",
       "sha256": "e8173aad377a6d70041e5f7a5d8895ed587628f5cab243c53a18c40a1b7b6bf8"
+    },
+    "proof-review": {
+      "path": "evidence/independent-review.md",
+      "sha256": "efa4292230fa11ceb7a4b019818818516db502483825e1269fc82f62f36a2250"
     }
   },
   "sources": {
@@ -57,7 +61,8 @@
       "evidence": [
         "proof",
         "literature",
-        "ostep"
+        "ostep",
+        "proof-review"
       ]
     },
     {

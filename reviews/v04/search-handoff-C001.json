@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "plan": {
+    "schema_version": 1,
+    "claim": "search-handoff:C001",
+    "profile": "bounded-adoption",
+    "author": "framework-author",
+    "claim_sha256": "64a120fc2603e524d43b2dd703e1d7b9a396c2c31a84bc421fe987d73da87993",
+    "closure_sha256": "7537d387b4a61fe97c678b0c8b3f635ee7f84c037e21e58eee06a6d0794fe408",
+    "dependency_inputs": {
+      "controlled-search:C001": "589761934ec820f87d48e0970cdb65351a369f1e32472d1665c38c5e0126ff80"
+    },
+    "verifier_spec": {
+      "profile": "bounded-adoption",
+      "benchmark": "controlled-search:C001",
+      "policy": "budget"
+    },
+    "verifier_dependency": "49f3d5f162078887b6945f9b97d8abfe75e1daf847ac3106fab8ea20a5bb5b87",
+    "artifacts": {
+      "budget": {
+        "path": "evidence/policy.json",
+        "sha256": "cfa4065bbdef14ca10e2bef616610e86ef638677a202ed9e9be213ac16582929"
+      }
+    },
+    "implementation": {
+      "verify.py": "83db549f15db2e4ff18f6f61b6787e197352cdb1d09618ccba8b9b0df5b46e7a",
+      "registry.py": "7d44c6cf62b80019be5a385fd6a49a44372d66ef4f3c6179e89a5f728477f7d6",
+      "research.py": "11721055341d3e86bdb2d9c863fb0ed4666f28a1479857fa5624e0904cfb6ff6"
+    }
+  },
+  "plan_sha256": "5cca2f268a01a28bca9a238bd8020b41e36d059172d68f63c4125aded60310e2",
+  "reviewer": {
+    "id": "codex-independent-paging",
+    "provenance": "Recomputed comparison counts on the pinned upstream fixture and independently read the local policy. Verified 140 <= 155 < 186, so only prefix-break qualifies on this fixture. No timing or broader adoption claim."
+  },
+  "result": {
+    "coverage": "pinned-fixture-budget-only",
+    "depends_on": "controlled-search:C001",
+    "maximum_comparisons": 155,
+    "candidate": 140,
+    "baseline": 186
+  }
+}

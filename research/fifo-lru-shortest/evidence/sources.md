@@ -1,6 +1,6 @@
 # Policy definitions and limited literature check
 
-- Remzi H. Arpaci-Dusseau and Andrea C. Arpaci-Dusseau, *Operating Systems: Three Easy Pieces*, chapter 22, “Beyond Physical Memory: Policies,” sections 22.4 and 22.8. The authors describe FIFO by entry order and LRU by recent use. Here we use ideal equal-capacity demand paging, not approximations, locality models or measured implementations. [Authors' chapter PDF](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf)
+- Remzi H. Arpaci-Dusseau and Andrea C. Arpaci-Dusseau, *Operating Systems: Three Easy Pieces*, chapter 22, “Beyond Physical Memory: Policies,” the sections on FIFO and historical policies. The authors describe FIFO by entry order and LRU by recent use. Here we use ideal equal-capacity demand paging, not approximations, locality models or measured implementations. [Authors' chapter PDF](https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf)
 - L. A. Bélády, “A study of replacement algorithms for a virtual-storage computer,” *IBM Systems Journal* 5(2), 1966, pp. 78–101. Historical paper on replacement policies. [Publisher and DOI record](https://doi.org/10.1147/sj.52.0078)
 - “Relative interval analysis of paging algorithms on access graphs,” *Theoretical Computer Science* 568, 2015, pp. 28–48. It compares FIFO and LRU in an interval/graph model. That objective is different from classifying the shortest individual trace under empty equal caches. [Publisher and DOI record](https://doi.org/10.1016/j.tcs.2014.11.035)
 

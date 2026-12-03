@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "plan": {
+    "schema_version": 1,
+    "claim": "controlled-search:C001",
+    "profile": "controlled-prefix-benchmark",
+    "author": "framework-author",
+    "claim_sha256": "2d652540b4f192390364617a2c7def66cd167e717b7e91739f20c9811e842d24",
+    "closure_sha256": "589761934ec820f87d48e0970cdb65351a369f1e32472d1665c38c5e0126ff80",
+    "dependency_inputs": {},
+    "verifier_spec": {
+      "profile": "controlled-prefix-benchmark",
+      "fixture": "fixture",
+      "raw": "raw",
+      "protocol": "protocol"
+    },
+    "verifier_dependency": null,
+    "artifacts": {
+      "fixture": {
+        "path": "evidence/fixture.json",
+        "sha256": "d0f83f61e8d94e6c85453f568503b21601f5018947e9a857a99043f4afd6316a"
+      },
+      "raw": {
+        "path": "evidence/raw.json",
+        "sha256": "6ed0d2a1e2179a12115c7537bda8999d12cf8bdc2c31be59e42278605207c01d"
+      },
+      "protocol": {
+        "path": "evidence/protocol.json",
+        "sha256": "7fbe55c7833a3d1753015cbfe2d9e42d687d4eb2092a65fe50af192bc12c2fba"
+      }
+    },
+    "implementation": {
+      "verify.py": "83db549f15db2e4ff18f6f61b6787e197352cdb1d09618ccba8b9b0df5b46e7a",
+      "registry.py": "7d44c6cf62b80019be5a385fd6a49a44372d66ef4f3c6179e89a5f728477f7d6",
+      "research.py": "11721055341d3e86bdb2d9c863fb0ed4666f28a1479857fa5624e0904cfb6ff6"
+    }
+  },
+  "plan_sha256": "49f3d5f162078887b6945f9b97d8abfe75e1daf847ac3106fab8ea20a5bb5b87",
+  "reviewer": {
+    "id": "codex-independent-paging",
+    "provenance": "Independently counted overlapping aa via adjacent pairs on each pinned binary string and computed comparisons as twice the window count versus the window count plus first-position a occurrences. All three rows matched and the CLI independently reproduced the seeded inputs. Scope is literal comparison counts only, not timing or other inputs."
+  },
+  "result": {
+    "coverage": "pinned-seeded-fixture",
+    "metric": "character-comparisons",
+    "seeds": [
+      13,
+      29,
+      53
+    ],
+    "raw_rows": [
+      {
+        "seed": 13,
+        "matches": 7,
+        "baseline": 62,
+        "candidate": 45
+      },
+      {
+        "seed": 29,
+        "matches": 8,
+        "baseline": 62,
+        "candidate": 49
+      },
+      {
+        "seed": 53,
+        "matches": 9,
+        "baseline": 62,
+        "candidate": 46
+      }
+    ],
+    "baseline": 186,
+    "candidate": 140,
+    "limits": "Pinned synthetic strings and fixed pattern aa only. No wall-time, processor, real corpus, or general speedup claim.",
+    "environment": "macOS 27.2.1 arm64, Python 3.15.2. CPU load not sampled because this is an operation-count-only benchmark.",
+    "wall_clock_claim": false
+  }
+}

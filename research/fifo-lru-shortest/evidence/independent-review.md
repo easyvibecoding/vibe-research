@@ -1,0 +1,11 @@
+# Independent proof review of fifo-lru-shortest:C002
+
+Reviewer: codex-independent-paging. I derived the bound and candidate shapes before reading the checked-in argument, then checked necessity, sufficiency, and the relabeling count against it. The claim reviewed is the classification for every integer k ≥ 2, under equal initially empty unit-page demand caches that insert on every miss. I found no gap in that scope.
+
+A different miss outcome needs different resident sets already in place. The first split in those sets requires at least k+1 distinct requested labels, since neither policy evicts before it needs to load a (k+1)st distinct page. It also needs a strictly earlier common hit. Otherwise insertion order and last-request order agree through the eviction, so the policies choose the same victim. That hit takes an extra position, so the split is no earlier than request k+2 and the first different miss no earlier than k+3.
+
+At equality, the split prefix has exactly one repeat, and it was a hit strictly before the split. Thus the first k+1 requests contain only k different pages, with no eviction yet, and request k+2 loads the fresh page b. Name the first k labels a₁ through aₖ in first-occurrence order. FIFO displaces a₁. The only repeat must refresh a₁ after a₂ first appears, since otherwise a₁ is still least recent and no split occurs. Then LRU displaces a₂. The last request must be a₂, the only page held by FIFO alone.
+
+Conversely, inserting that repeat after any aⱼ for 2 ≤ j ≤ k gives exactly those victims, followed by a FIFO hit and LRU miss. Each policy already had k+1 misses before that final request. The repeat position is preserved by any injective relabeling, and fixing it fixes the entire equality pattern, giving exactly k−1 classes.
+
+As a separate finite cross-check, independently enumerated canonical words give the first failure of uniqueness at k=3. Both (0,1,0,2,3,1) and (0,1,2,0,3,1) win at length six, with four FIFO versus five LRU misses. Capacity two has only one shortest class. The finite check is not the general proof. C002 has no typed CLI verifier and this is a manual proof review, not a formalization. C003's Lean result is only for capacity one. No external literature or priority claim was audited.

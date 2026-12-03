@@ -46,6 +46,6 @@ See the [claim-to-artifact map](docs/evidence-map.md) for the exact inputs, expe
 
 Use the README language links above, or change the CLI interface with `--lang en`, `--lang zh-TW`, `--lang es`, or `VIBE_RESEARCH_LANG`. Locale detection and fallback are documented. JSON, claim IDs, hashes, and recorded data do not change with language. [Language coverage and precedence](docs/localization.md).
 
-Codex, Claude Code, Gemini CLI, and other agents can all start from [AGENTS.md](AGENTS.md). Codex additionally discovers a repo-local Skill. The CLI also works without an agent. Check the [actual test matrix](docs/validation-v03.md) rather than assuming all agents or platforms were exercised.
+Codex, Claude Code, Gemini CLI, and other agents can all start from [AGENTS.md](AGENTS.md). Codex additionally discovers a repo-local Skill. The CLI also works without an agent. See [current runner verification](docs/validation-v04.md) and the [v0.3.0 release test matrix](docs/validation-v03.md) rather than assuming all agents or platforms were exercised.
 
 [Research contract](docs/contract.md) · [Review, Lean and local release](docs/review-and-release.md) · [Design references and remaining gaps](docs/design-notes.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Citation](CITATION.cff)

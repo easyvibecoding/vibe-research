@@ -25,10 +25,10 @@ def git(root, *args):
 
 def pin(root, sha_arg, release_inputs):
     require(isinstance(sha_arg, str) and re.fullmatch(r"[0-9a-f]{40}", sha_arg),
-            "paper draft requires --commit with the full source commit SHA")
-    require(git(root, "rev-parse", "HEAD") == sha_arg, "paper draft must run in a checkout at --commit")
+            "paper draft or pinned note requires --commit with the full source commit SHA")
+    require(git(root, "rev-parse", "HEAD") == sha_arg, "pinned draft must run in a checkout at --commit")
     require(not git(root, "status", "--porcelain", "--untracked-files=all"),
-            "paper draft requires a clean checkout; keep generated output outside it")
+            "pinned draft requires a clean checkout; keep generated output outside it")
     for path in release_inputs:
         try:
             relative = path.resolve().relative_to(root.resolve())
@@ -37,7 +37,7 @@ def pin(root, sha_arg, release_inputs):
         git(root, "ls-files", "--error-unmatch", "--", relative.as_posix())
     origin = git(root, "remote", "get-url", "origin")
     match = REPO_URL.fullmatch(origin)
-    require(match, "paper needs an HTTPS GitHub origin to label the fixed source and evidence")
+    require(match, "pinned draft needs an HTTPS GitHub origin to label the fixed source and evidence")
     return f"https://github.com/{match[1]}/{match[2]}/tree/{sha_arg}", git(root, "show", "-s", "--format=%ct", sha_arg)
 
 
@@ -185,7 +185,7 @@ def draft(registry, slug, claims, report, args):
                 require(src.read(5) == b"%PDF-", f"supplement is not a PDF: {item.name}")
             used.add(name)
     elif args.commit:
-        require(args.commit == git(registry.root, "rev-parse", "HEAD"), "note --commit does not match current HEAD")
+        source, epoch = pin(registry.root, args.commit, args.receipt)
     output = args.output
     output.mkdir(parents=True, exist_ok=False)
     stem = args.kind

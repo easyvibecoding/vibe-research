@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "plan": {
+    "schema_version": 1,
+    "claim": "fifo-lru-shortest:C001",
+    "profile": "paging-shortest-finite",
+    "author": "framework-demo-author",
+    "claim_sha256": "e37ad6d0d95f7c084cafca31257e6c451a10cce8296c37542293b4a6a6135575",
+    "closure_sha256": "0d09264c4565fe683da0df90026838eacc70d08ab2b42853f86d6399c7a7b460",
+    "dependency_inputs": {},
+    "verifier_spec": {
+      "profile": "paging-shortest-finite",
+      "request": "request",
+      "expected": "expected"
+    },
+    "verifier_dependency": null,
+    "artifacts": {
+      "request": {
+        "path": "evidence/request.json",
+        "sha256": "e966c986dec35289dabbb2cbb4337e40ec67f530f7fc4ff65b366321542412e2"
+      },
+      "expected": {
+        "path": "evidence/result.json",
+        "sha256": "62dda1ab704bc06996cbee5f1df691b11ba8f19082c7ceabc1e5f6dcf4e51ed0"
+      }
+    },
+    "implementation": {
+      "verify.py": "83db549f15db2e4ff18f6f61b6787e197352cdb1d09618ccba8b9b0df5b46e7a",
+      "registry.py": "7d44c6cf62b80019be5a385fd6a49a44372d66ef4f3c6179e89a5f728477f7d6",
+      "research.py": "11721055341d3e86bdb2d9c863fb0ed4666f28a1479857fa5624e0904cfb6ff6",
+      "paging.py": "85731c8e5e437dc85bd58ef8c5899e7ea09938cf11dfce44e37d1d47c2b80f6f",
+      "paging_review.py": "764f57e869f9aa6a9276611b8d00c9bdd86bd2f9647f3ecc74dfcb89bd81d51a",
+      "runners.py": "44e57361e6fae36d8087bc10a4dfefdd702ada94d83291d4ed765bab9b0d6d6f"
+    }
+  },
+  "plan_sha256": "54cce79a661b7b7c483d0621627c45d8b3635877b89370d185907d3bf5df4e64",
+  "reviewer": {
+    "id": "codex-independent-paging",
+    "provenance": "Independently enumerated restricted-growth words by first occurrence and simulated equal empty demand caches with timestamp dictionaries, updating times on hits only for LRU. Compared all 59693 checked cases, including empty words, and exact winners and miss counts with pinned data. Safe replay also matched exact bytes. Scope is capacities 1 through 6, stopping at first winning length or nine, not the general theorem."
+  },
+  "result": {
+    "coverage": "finite-paging-enumeration",
+    "max_capacity": 6,
+    "max_length": 9,
+    "canonical_traces": 59693,
+    "shortest": [
+      {
+        "capacity": 1,
+        "length": null,
+        "count": 0
+      },
+      {
+        "capacity": 2,
+        "length": 5,
+        "count": 1
+      },
+      {
+        "capacity": 3,
+        "length": 6,
+        "count": 2
+      },
+      {
+        "capacity": 4,
+        "length": 7,
+        "count": 3
+      },
+      {
+        "capacity": 5,
+        "length": 8,
+        "count": 4
+      },
+      {
+        "capacity": 6,
+        "length": 9,
+        "count": 5
+      }
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "plan": {
+    "schema_version": 1,
+    "claim": "fifo-lru-shortest:C003",
+    "profile": "lean4",
+    "author": "framework-demo-author",
+    "claim_sha256": "f8039b158fc17abcbeaa5572c620b523210fe57935e9e1185adc533d2e5a2961",
+    "closure_sha256": "4810d8a16fbff4f9b6d4d5d005c44e0d677cc7b8160c738b49029f51e54a78a5",
+    "dependency_inputs": {},
+    "verifier_spec": {
+      "profile": "lean4",
+      "proof": "program",
+      "toolchain": "toolchain",
+      "declaration": "PagingOne.empty_agree",
+      "expected_type": "∀ word : List Nat, PagingOne.misses PagingOne.fifoStep none word = PagingOne.misses PagingOne.lruStep none word",
+      "coverage": "whole-theorem",
+      "approved_axioms": [],
+      "dependencies": {}
+    },
+    "verifier_dependency": null,
+    "artifacts": {
+      "program": {
+        "path": "VibeProof.lean",
+        "sha256": "f1146461dc70bec6eab91ade6e9807e876508a15fe3a19d505ab70cd4ed4ffcd"
+      },
+      "toolchain": {
+        "path": "lean-toolchain",
+        "sha256": "e8173aad377a6d70041e5f7a5d8895ed587628f5cab243c53a18c40a1b7b6bf8"
+      }
+    },
+    "implementation": {
+      "verify.py": "83db549f15db2e4ff18f6f61b6787e197352cdb1d09618ccba8b9b0df5b46e7a",
+      "registry.py": "7d44c6cf62b80019be5a385fd6a49a44372d66ef4f3c6179e89a5f728477f7d6",
+      "research.py": "11721055341d3e86bdb2d9c863fb0ed4666f28a1479857fa5624e0904cfb6ff6",
+      "lean.py": "81348f43572613e4f2a4b6d0509813324e5146cd9390485736cb7fa97efeb1d6",
+      "runners.py": "44e57361e6fae36d8087bc10a4dfefdd702ada94d83291d4ed765bab9b0d6d6f"
+    }
+  },
+  "plan_sha256": "02011f0a81f0ab91ccc23496694c98b2e85e91b75d1b7c15a8cc220107e779cd",
+  "reviewer": {
+    "id": "codex-independent-paging",
+    "provenance": "Inspected the pinned Lean proof and separately checked that both one-slot transitions leave the requested page resident and count a miss exactly when it was absent. Reviewed the induction and exact empty-state proposition before opting into the reviewed Lean 4.26.0 verification plan. Scope is all finite natural-number traces for these one-slot models only, not the k >= 2 classification."
+  },
+  "result": {
+    "coverage": "whole-theorem",
+    "declaration": "PagingOne.empty_agree",
+    "checked_type": "∀ word : List Nat, PagingOne.misses PagingOne.fifoStep none word = PagingOne.misses PagingOne.lruStep none word",
+    "toolchain": "leanprover/lean4:v4.26.0",
+    "axioms": [],
+    "approved_axioms": [],
+    "dependency_revisions": {}
+  }
+}
