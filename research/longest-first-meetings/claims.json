@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "topic": "longest-first-meetings",
+  "question": "Can the rule “always schedule a longest remaining compatible meeting” pick fewer meetings than the optimum for half-open integer intervals?",
+  "artifacts": {
+    "witness": {
+      "path": "evidence/witness.md",
+      "sha256": "3de83ee93becfa170a9ea0cf53663034e90a8c5d0e0a7597ff2dd75c1e89fc21"
+    }
+  },
+  "sources": {},
+  "claims": [
+    {
+      "id": "longest-first-meetings:C001",
+      "kind": "counterexample",
+      "statement": "Longest-first does not always maximize the count: on [0,2), [1,4), and [3,5), it schedules one meeting while the optimum schedules two.",
+      "scope": "Finite sets of positive-length half-open intervals with integer endpoints, with compatibility defined by disjointness and objective defined by meeting count. The witness has a unique longest meeting.",
+      "depends_on": [],
+      "evidence": [
+        "witness"
+      ]
+    }
+  ],
+  "replay": null
+}
