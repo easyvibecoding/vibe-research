@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TOPIC = "median-of-medians"
 
 
-class Locale_test(unittest.TestCase):
+class LocaleTests(unittest.TestCase):
     def cli(self, *args, code=0, extra=None, root=ROOT):
         env = {k: v for k, v in os.environ.items()
                if k not in {"VIBE_RESEARCH_LANG", "LC_ALL", "LC_MESSAGES", "LANG"}}

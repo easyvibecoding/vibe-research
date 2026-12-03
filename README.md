@@ -1,44 +1,50 @@
 # Vibe Research
 
-把一句研究提問變成一份可以交給別人核對的成果。第一份成果可以是反例、可重跑的小實驗、推導、文獻核對，或附上搜尋範圍的負結果。不必等到寫成論文。
+**English** · [繁體中文](README.zh-TW.md) · [Español](README.es.md)
 
-v0.2 把跨題依賴、獨立複核和出稿連起來。`registry`／`impact` 找出改動的影響，`verify` 產生與證據版本綁定的收據，`gate` 列出可出稿和仍阻擋的條件。Lean 只在有形式化工具鏈的題目選用。紙本與 Zenodo 草稿都留本機，不自動發表。[複核與出稿手冊](docs/review-and-release.md) · [已公開版本 DOI 索引](docs/doi-index.md)。
+![Vibe Research — turn questions into checkable results. The illustrated ledger connects a claim, evidence, and review.](docs/assets/cover.svg)
 
-## 快速開始
+**A small, open-source Python toolkit for reproducible research with humans and coding agents.** Turn one question into a scoped claim, versioned evidence, and a verification path that another person can follow without the original chat. Start with a counterexample, a bounded experiment, or a research note. A paper is optional.
 
-需要 Python 3.10 以上，核心不用安裝套件、不呼叫模型或外部服務。從 repo 根目錄開始。
+[![Core tests](https://github.com/easyvibecoding/vibe-research/actions/workflows/ci.yml/badge.svg)](https://github.com/easyvibecoding/vibe-research/actions/workflows/ci.yml) · [MIT license](LICENSE) · [v0.3.0](CHANGELOG.md) · Python 3.10+ · standard library only
 
-~~~sh
-python3 research.py scaffold my-topic 'Does the proposed shortcut agree with the baseline on small inputs?'
-~~~
+## Run your first result
 
-在新資料夾裡，把問題改寫成可判別的命題，先做最便宜的一次核對，再把結果、原始證據與限制填入 `README.md`、`claims.json` 和 `REPLAY.md`。欄位與流程以[研究契約（英文）](docs/contract.md)為準。空白 scaffold 不算做完。
+Can an empty two-entry FIFO cache ever miss **less** than an empty two-entry LRU cache? The request sequence **ABACB** yields 3 FIFO misses and 4 LRU misses. That refutes a universal comparison on the stated domain. It does not claim FIFO is generally better. [Inspect the witness and its scope.](research/fifo-vs-lru/README.md)
 
 ~~~sh
-python3 research.py check my-topic
-python3 research.py replay my-topic
+git clone https://github.com/easyvibecoding/vibe-research.git
+cd vibe-research
+python3 research.py check fifo-vs-lru
+python3 research.py replay fifo-vs-lru
 ~~~
 
-`check` 只驗結構、證據雜湊及主張依賴，不驗結論真偽。`replay` 預設只列出計畫，什麼都不執行。審閱計畫所列的本機程式、資料及預期結果後，才加上 `--run-reviewed` 與該計畫的 SHA-256。人工核對、外部工具或無法自動化的步驟記在各題的 `REPLAY.md`。
+Expected: `Check PASS` and a **read-only** replay plan. For the exact witness result, [read the script, input and expected output, then follow the reviewed replay command](research/fifo-vs-lru/REPLAY.md). The replay does not run code unless you explicitly pass the reviewed plan digest. It is not a security sandbox.
 
-## 給 Agent 的一行入口
+Start your own topic with `python3 research.py scaffold my-topic "What result would change my mind?"`. No install step, model account, API key, or network access is needed for the core after cloning.
 
-從 repo 根目錄開新對話，直接貼研究問題。例如「如果兩組的平均值都上升，合併後的平均值可能下降嗎？」想指定工作流時，Codex 可用 `$vibe-research`。Claude Code 和 Gemini CLI 的入口都只匯入 `AGENTS.md`。其他 Agent 若不會自動載入，請它先讀 `AGENTS.md` 和 `docs/contract.md` 就能走同一套流程。
+## From evidence to a draft
 
-如果你希望連第一個反例都能用程式重跑，在提問末尾加一句「請跑一次機器 replay」。只想先拿到可信答案時，簡短的手算見證也可以保留。
+![Four steps: scope a claim, pin the evidence, review it independently, and prepare a local draft only after the gate passes.](docs/assets/workflow.svg)
 
-## 研究索引
+1. **Scope.** Write a falsifiable claim and make its assumptions visible.
+2. **Pin.** Keep the inputs, output, direct dependencies, and limits with the claim ID. Use `registry` for exact lookup and `impact` to see which receipts go stale after a change.
+3. **Review.** `check` validates structure and integrity, a reviewed `replay` compares outputs, and an independent `verify` receipt records what someone actually checked. These are different kinds of evidence.
+4. **Draft locally.** `gate` requires fresh accepted receipts. Optional Lean verifies the explicitly stated proposition and axiom policy, not the surrounding prose. A supporting lemma does not clear a whole theorem. Nothing automatically publishes to Zenodo, Hexagon, or anywhere else.
 
-| 題目 | 第一份可核對的成果 |
+| Result | What you can check |
 | --- | --- |
-| [分組中位數](research/median-of-medians/README.md) | 等大分組也不能用「中位數的中位數」代替合併後中位數。整數精確反例。 |
-| [字串比對提前停止](research/early-exit-search/README.md) | 與逐位置完整比對基準比較，在固定合成窮舉語料上少做 25% 的字元比較，匹配數不變。也保留無法節省的輸入。 |
-| [最長會議優先](research/longest-first-meetings/README.md) | Codex 新會話產生三個區間的精確反例，手算得到貪婪法選 1 場、最佳解選 2 場。 |
-| [兩格快取 FIFO 對 LRU](research/fifo-vs-lru/README.md) | Codex 新會話用 `ABACB` 找到 FIFO 未命中 3 次、LRU 4 次的精確反例，並完成機器重跑。 |
-| [固定種子的字串比對](research/controlled-search/README.md) | 三筆可重跑原始結果，基準 186 次比較，候選 140 次。這不是 wall-time 跑分。 |
-| [從 repo 接手比較預算](research/search-handoff/README.md) | 跨題接續，只依賴上游基準與本題的 155 次預算。上游改動會讓下游收據失效。 |
-| [Lean 主定理與局部引理](research/lean-add-zero/README.md) | 固定 Lean 4.26.0，區分完整定理與只驗了其中一半。 |
+| [Integer median counterexample](research/median-of-medians/README.md) | Three triples refute equality with the pooled median. |
+| [Seeded computational benchmark](research/controlled-search/README.md) | 186 versus 140 character comparisons on three pinned synthetic inputs. Not timing. |
+| [Independent handoff](research/search-handoff/README.md) | Which method meets the same fixture's operation budget, with accepted dependency evidence. |
+| [Lean proof fixture](research/lean-add-zero/README.md) | Whole theorem, supporting lemma, and explicit assumptions under a pinned Lean version. |
 
-實機計時、獨立核對和其他 Agent 的驗證狀態見 [v0.2 驗收紀錄](docs/validation-v02.md)及 [v0.1 基線](docs/validation.md)。
+See the [claim-to-artifact map](docs/evidence-map.md) for the exact inputs, expected outputs, environment, and replay links. The framework checks what it can reproduce. It cannot authenticate reviewer identities, infer scientific truth from a checksum, or generalize an experiment's scope.
 
-本框架借用 `math` 的分題索引、穩定主張 ID、直接依賴、驗證範圍與重跑入口，沒有移植它的研究或發表流程。[固定版本的工作約定](https://github.com/easyvibecoding/math/blob/2aae797f844c8e862bb5ace7b43789b89df73e2f/AGENTS.md)、[主張索引](https://github.com/easyvibecoding/math/blob/2aae797f844c8e862bb5ace7b43789b89df73e2f/research/claim-index.md)、[重跑範例](https://github.com/easyvibecoding/math/blob/2aae797f844c8e862bb5ace7b43789b89df73e2f/research/benchmark-replay/README.md)。
+## Languages, agents, and documentation
+
+Use the README language links above, or change the CLI interface with `--lang en`, `--lang zh-TW`, `--lang es`, or `VIBE_RESEARCH_LANG`. Locale detection and fallback are documented. JSON, claim IDs, hashes, and recorded data do not change with language. [Language coverage and precedence](docs/localization.md).
+
+Codex, Claude Code, Gemini CLI, and other agents can all start from [AGENTS.md](AGENTS.md). Codex additionally discovers a repo-local Skill. The CLI also works without an agent. Check the [actual test matrix](docs/validation-v03.md) rather than assuming all agents or platforms were exercised.
+
+[Research contract](docs/contract.md) · [Review, Lean and local release](docs/review-and-release.md) · [Design references and remaining gaps](docs/design-notes.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Citation](CITATION.cff)

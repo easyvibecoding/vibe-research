@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use Vibe Research, cite the software version and pin the exact claim and evidence commit separately."
+title: "Vibe Research"
+type: software
+authors:
+  - name: "Vibe Research contributors"
+repository-code: "https://github.com/easyvibecoding/vibe-research"
+url: "https://github.com/easyvibecoding/vibe-research"
+version: "0.3.0"
+date-released: 2026-12-03
+license: MIT
+keywords:
+  - reproducible research
+  - evidence provenance
+  - research workflow
+  - coding agents
+  - formal verification

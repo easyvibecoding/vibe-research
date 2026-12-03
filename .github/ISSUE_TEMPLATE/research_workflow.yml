@@ -1,0 +1,16 @@
+name: Workflow or evidence improvement
+description: Suggest a way to make a result easier to check or hand off
+body:
+  - type: textarea
+    id: gap
+    attributes:
+      label: What cannot be independently checked today?
+      description: Link an example or provide small synthetic evidence. Do not include private research.
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: Which check or failing case would show the improvement?
+    validations:
+      required: true

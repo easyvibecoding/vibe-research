@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Private vulnerability reporting
+    url: https://github.com/easyvibecoding/vibe-research/security/advisories/new
+    about: Use the private form for security issues, not a public issue.

@@ -1,0 +1,21 @@
+name: Bug report
+description: Report a reproducible, non-sensitive issue in the toolkit
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal shareable reproduction
+      description: Include the CLI command, non-sensitive inputs, expected and actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: runtime
+    attributes:
+      label: Runtime and locale
+      description: Output from 'python3 research.py environment' and 'python3 research.py locale', plus optional tool versions.

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="370" viewBox="0 0 1000 370" role="img" aria-labelledby="title description">
+  <title id="title">Vibe Research verification workflow</title>
+  <desc id="description">A scoped claim leads to pinned evidence, then independent review, then a local paper draft only when the gate passes.</desc>
+  <rect width="1000" height="370" rx="26" fill="#eef5f6"/>
+  <g fill="none" stroke="#2a655e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M452 99h93m-13-12 13 12-13 12"/>
+    <path d="M747 157v52m-12-13 12 13 12-13"/>
+    <path d="M547 271h-93m13-12-13 12 13 12"/>
+  </g>
+  <g stroke="#a9c5cb" stroke-width="2">
+    <rect x="52" y="44" width="400" height="113" rx="18" fill="#fff"/>
+    <rect x="547" y="44" width="400" height="113" rx="18" fill="#fff"/>
+    <rect x="547" y="213" width="400" height="113" rx="18" fill="#fff"/>
+    <rect x="52" y="213" width="400" height="113" rx="18" fill="#d6ede6"/>
+  </g>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+    <g fill="#142e40" font-size="30" font-weight="700">
+      <text x="84" y="89">1. Scope a claim</text><text x="580" y="89">2. Pin the evidence</text>
+      <text x="580" y="258">3. Review the result</text><text x="84" y="258">4. Prepare a draft</text>
+    </g>
+    <g fill="#344f62" font-size="22">
+      <text x="84" y="125">What would decide it?</text><text x="580" y="125">Inputs, hash, and replay</text>
+      <text x="580" y="294">Independent receipt and scope</text><text x="84" y="294">Only after the gate passes</text>
+    </g>
+  </g>
+</svg>

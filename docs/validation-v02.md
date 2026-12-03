@@ -1,5 +1,7 @@
 # v0.2 實機驗收
 
+這是歷史驗收紀錄。下列收據雜湊與出稿指令只適用於 [v0.2 固定提交](https://github.com/easyvibecoding/vibe-research/tree/750721dc67a52b17d643784de45b6c04bededf26)。目前版本請見 [v0.3 驗收](validation-v03.md)。
+
 環境為 macOS 27.2.1 arm64、Python 3.15.2、Codex CLI 0.169.0、pdfTeX 1.40.29。Lean 用官方 SHA-256 核對後暫放的 [Lean 4.26.0](https://github.com/leanprover/lean4/releases/tag/v4.26.0)，未安裝到系統或修改登入。Python 3.12 也跑過不需要 Lean 的測試。
 
 ## 兩張獨立收據，一份可出稿的證據鏈

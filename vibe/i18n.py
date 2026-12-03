@@ -28,8 +28,8 @@ MESSAGES = {
               "{reachable} reachable claim ID(s) checked (structure and integrity only)",
               "結構檢查通過：{topics} 題、{claims} 條主張，{cited} 條引用證據，"
               "共檢查 {reachable} 條可達主張；不代表結論已核實",
-              "Comprobación correcta: {topics} tema(s), {claims} afirmación(es), {cited} con evidencia y "
-              "{reachable} identificador(es) alcanzable(s). Solo se comprueba la estructura y la integridad."),
+              "Comprobación correcta. Temas: {topics} · Afirmaciones: {claims} · Con evidencia: {cited} · "
+              "Identificadores alcanzables: {reachable}. Solo se comprueba la estructura y la integridad."),
     "replay_help": ("show the replay plan or run explicitly reviewed Python",
                     "顯示重跑計畫，或在明確審閱後執行 Python",
                     "muestra el plan de reproducción o ejecuta el programa Python revisado"),
@@ -66,7 +66,7 @@ MESSAGES = {
     "doi_help": ("manage an offline index of verified published versions", "離線管理已核實的公開版本索引",
                  "gestiona sin conexión el índice de versiones publicadas y verificadas"),
     "doi_pass": ("DOI index PASS: {count} published version record(s)", "DOI 索引檢查通過：{count} 筆已公開版本",
-                 "Índice DOI correcto: {count} versión(es) publicada(s) registrada(s)"),
+                 "Índice DOI correcto. Versiones publicadas registradas: {count}."),
     "doi_added": ("Recorded verified version locally", "已在本機記錄核實版本", "Versión verificada registrada en local"),
     "doi_duplicate": ("Already recorded; no duplicate added", "已記錄此版本，未新增重複項目",
                       "La versión ya estaba registrada; no se añadió un duplicado"),

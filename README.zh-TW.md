@@ -1,0 +1,32 @@
+# Vibe Research
+
+[English](README.md) · **繁體中文** · [Español](README.es.md)
+
+![Vibe Research，把研究問題變成可核對的成果。圖中的紀錄連起主張、證據與複核。](docs/assets/cover.svg)
+
+Vibe Research 是給研究者與 coding agent 共用的開源 Python 工具。把一句問題整理成有範圍的主張、可追溯的證據，以及不需要讀過原對話也能照做的核對方式。第一份成果可以是精確反例、小型實驗或研究短記，不必先寫成論文。
+
+## 先跑一個反例
+
+從空快取開始，兩格 FIFO 會不會比兩格 LRU 少未命中？請求序列 **ABACB** 讓 FIFO 未命中 3 次，LRU 4 次。這只反駁指定條件下的普遍主張，不代表 FIFO 通常較好。[反例與重跑指引](research/fifo-vs-lru/README.md)
+
+~~~sh
+git clone https://github.com/easyvibecoding/vibe-research.git
+cd vibe-research
+python3 research.py --lang zh-TW check fifo-vs-lru
+python3 research.py --lang zh-TW replay fifo-vs-lru
+~~~
+
+核心只需 Python 3.10 以上。`check` 只檢查格式、雜湊與依賴，不等於驗證結論。`replay` 預設只列出計畫。審閱程式、輸入與預期輸出後，再使用[反例重跑頁](research/fifo-vs-lru/REPLAY.md)上的明確執行指令。
+
+開始自己的題目，可用 `python3 research.py --lang zh-TW scaffold my-topic "什麼證據會讓我改變看法？"`。不需套件、模型帳號或 API key。Agent 或人都使用[同一份工作契約](AGENTS.md)。
+
+## 從證據到草稿
+
+![四個步驟：界定主張、固定證據、獨立複核，通過關卡後才準備本機草稿。](docs/assets/workflow.svg)
+
+先界定主張，再保存可重跑的輸入與結果。`registry` 查指定主張，`impact` 查哪些下游結果受到影響。獨立複核收據通過 `gate` 後才準備本機論文草稿。Lean 是可選工具，只核對實際指定的命題，不替未驗證的部分背書。沒有自動發表或投稿。
+
+這是繁體中文上手頁。核心 CLI 的主要訊息有繁中，完整技術契約及案例內容仍以英文為準，程式輸出中的 JSON 欄位、主張 ID、雜湊與原始證據不翻譯。[語言優先順序與覆蓋範圍](docs/localization.md)
+
+[案例與證據對照](docs/evidence-map.md) · [複核與出稿手冊](docs/review-and-release.md) · [實機驗收](docs/validation-v03.md) · [貢獻方式](CONTRIBUTING.md) · [安全回報](SECURITY.md) · [MIT](LICENSE)

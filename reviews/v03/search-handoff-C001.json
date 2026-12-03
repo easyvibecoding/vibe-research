@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "plan": {
+    "schema_version": 1,
+    "claim": "search-handoff:C001",
+    "profile": "bounded-adoption",
+    "author": "framework-author",
+    "claim_sha256": "64a120fc2603e524d43b2dd703e1d7b9a396c2c31a84bc421fe987d73da87993",
+    "closure_sha256": "7537d387b4a61fe97c678b0c8b3f635ee7f84c037e21e58eee06a6d0794fe408",
+    "dependency_inputs": {
+      "controlled-search:C001": "589761934ec820f87d48e0970cdb65351a369f1e32472d1665c38c5e0126ff80"
+    },
+    "verifier_spec": {
+      "profile": "bounded-adoption",
+      "benchmark": "controlled-search:C001",
+      "policy": "budget"
+    },
+    "verifier_dependency": "21f81bec030ea534a7796163ddae9619fd49d9fe2a2f91ec01a97547f16f6bf7",
+    "artifacts": {
+      "budget": {
+        "path": "evidence/policy.json",
+        "sha256": "cfa4065bbdef14ca10e2bef616610e86ef638677a202ed9e9be213ac16582929"
+      }
+    },
+    "implementation": {
+      "verify.py": "d10aca0aa72b92b02a4c0d0d330c310a30d6114d5a3b450d9c7b6c1bcdf41bc7",
+      "registry.py": "22447343d8be38f1a4a05b3e69b06b67c1bc47d9d3670368b34b66c600f276e3",
+      "research.py": "0f2d2bd886cfcc8cad83d2b37888edb53b5610f233234f2ec25ba4f1d8af2d56"
+    }
+  },
+  "plan_sha256": "45c04cfa19e7b6070ff9323022d2588056ee06c508c0bee364044df9f4fb4dc8",
+  "reviewer": {
+    "id": "codex-launch-review",
+    "provenance": "I confirmed controlled-search:C001 is the sole direct dependency and read the pinned local policy. Using independently recalculated upstream totals from width-two window counts and eligible first characters, I checked that 140 <= 155 < 186, so only prefix-break meets the inclusive budget. This decision applies only to the pinned fixture and character comparisons, not elapsed time, other inputs, or other machines."
+  },
+  "result": {
+    "coverage": "pinned-fixture-budget-only",
+    "depends_on": "controlled-search:C001",
+    "maximum_comparisons": 155,
+    "candidate": 140,
+    "baseline": 186
+  }
+}

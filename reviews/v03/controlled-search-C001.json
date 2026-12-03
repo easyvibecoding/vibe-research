@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "plan": {
+    "schema_version": 1,
+    "claim": "controlled-search:C001",
+    "profile": "controlled-prefix-benchmark",
+    "author": "framework-author",
+    "claim_sha256": "2d652540b4f192390364617a2c7def66cd167e717b7e91739f20c9811e842d24",
+    "closure_sha256": "589761934ec820f87d48e0970cdb65351a369f1e32472d1665c38c5e0126ff80",
+    "dependency_inputs": {},
+    "verifier_spec": {
+      "profile": "controlled-prefix-benchmark",
+      "fixture": "fixture",
+      "raw": "raw",
+      "protocol": "protocol"
+    },
+    "verifier_dependency": null,
+    "artifacts": {
+      "fixture": {
+        "path": "evidence/fixture.json",
+        "sha256": "d0f83f61e8d94e6c85453f568503b21601f5018947e9a857a99043f4afd6316a"
+      },
+      "raw": {
+        "path": "evidence/raw.json",
+        "sha256": "6ed0d2a1e2179a12115c7537bda8999d12cf8bdc2c31be59e42278605207c01d"
+      },
+      "protocol": {
+        "path": "evidence/protocol.json",
+        "sha256": "7fbe55c7833a3d1753015cbfe2d9e42d687d4eb2092a65fe50af192bc12c2fba"
+      }
+    },
+    "implementation": {
+      "verify.py": "d10aca0aa72b92b02a4c0d0d330c310a30d6114d5a3b450d9c7b6c1bcdf41bc7",
+      "registry.py": "22447343d8be38f1a4a05b3e69b06b67c1bc47d9d3670368b34b66c600f276e3",
+      "research.py": "0f2d2bd886cfcc8cad83d2b37888edb53b5610f233234f2ec25ba4f1d8af2d56"
+    }
+  },
+  "plan_sha256": "21f81bec030ea534a7796163ddae9619fd49d9fe2a2f91ec01a97547f16f6bf7",
+  "reviewer": {
+    "id": "codex-launch-review",
+    "provenance": "I inspected the pinned fixture, protocol, raw rows, and replay source. In a separate calculation without calling the research program, I counted overlapping aa matches by summing run length minus one over runs of a. I derived comparison counts from 31 width-two windows per input and counted eligible windows starting with a for the second comparison. All three rows matched, with 7, 8, and 9 matches and totals of 186 baseline and 140 prefix-break comparisons. The CLI verifier also regenerated the pinned strings from their seeds. This covers only the three length-32 binary fixtures and character comparisons, not elapsed time or other inputs."
+  },
+  "result": {
+    "coverage": "pinned-seeded-fixture",
+    "metric": "character-comparisons",
+    "seeds": [
+      13,
+      29,
+      53
+    ],
+    "raw_rows": [
+      {
+        "seed": 13,
+        "matches": 7,
+        "baseline": 62,
+        "candidate": 45
+      },
+      {
+        "seed": 29,
+        "matches": 8,
+        "baseline": 62,
+        "candidate": 49
+      },
+      {
+        "seed": 53,
+        "matches": 9,
+        "baseline": 62,
+        "candidate": 46
+      }
+    ],
+    "baseline": 186,
+    "candidate": 140,
+    "limits": "Pinned synthetic strings and fixed pattern aa only. No wall-time, processor, real corpus, or general speedup claim.",
+    "environment": "macOS 27.2.1 arm64, Python 3.15.2. CPU load not sampled because this is an operation-count-only benchmark.",
+    "wall_clock_claim": false
+  }
+}
