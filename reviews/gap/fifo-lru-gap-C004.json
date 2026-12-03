@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "plan": {
+    "schema_version": 1,
+    "claim": "fifo-lru-gap:C004",
+    "profile": "lean4",
+    "author": "vibe-gap-demo-author",
+    "claim_sha256": "1a611ae189ca3aa5cf3ffc2c26548bb095bdee6c050cdab563799c34733b5fb2",
+    "closure_sha256": "5de7e8caec5459781971d40dc2b1cb385a2047363f28bae3b53e8672e5ce7484",
+    "dependency_inputs": {},
+    "verifier_spec": {
+      "profile": "lean4",
+      "proof": "lean-program",
+      "toolchain": "toolchain",
+      "declaration": "PagingGap.minimum_specializes",
+      "expected_type": "∀ (f l : PagingGap.Cost) (k : Nat), 2 ≤ k → (∀ d : Nat, 1 ≤ d → d < k → PagingGap.minimumLength (PagingGap.saves f l d) (k + 2 + d)) → PagingGap.minimumLength (fun w => f w < l w) (k + 3)",
+      "coverage": "whole-theorem",
+      "approved_axioms": [],
+      "dependencies": {}
+    },
+    "verifier_dependency": null,
+    "artifacts": {
+      "lean-program": {
+        "path": "VibeProof.lean",
+        "sha256": "2fdcefb4e7da76544ae64581f86c19d6ef9fc742fea475b53e77f12494e6b8bf"
+      },
+      "toolchain": {
+        "path": "lean-toolchain",
+        "sha256": "e8173aad377a6d70041e5f7a5d8895ed587628f5cab243c53a18c40a1b7b6bf8"
+      }
+    },
+    "implementation": {
+      "verify.py": "83db549f15db2e4ff18f6f61b6787e197352cdb1d09618ccba8b9b0df5b46e7a",
+      "registry.py": "7d44c6cf62b80019be5a385fd6a49a44372d66ef4f3c6179e89a5f728477f7d6",
+      "research.py": "11721055341d3e86bdb2d9c863fb0ed4666f28a1479857fa5624e0904cfb6ff6",
+      "lean.py": "81348f43572613e4f2a4b6d0509813324e5146cd9390485736cb7fa97efeb1d6",
+      "runners.py": "44e57361e6fae36d8087bc10a4dfefdd702ada94d83291d4ed765bab9b0d6d6f"
+    }
+  },
+  "plan_sha256": "71f414da3eed6ee1a38b847c09bc8e617a60a8e5ef210b1669fa30d6ea67822c",
+  "reviewer": {
+    "id": "codex-independent-gap",
+    "provenance": "Independent clean-checkout review of the scoped implication, Lean source, exact expected proposition and toolchain lock. Verified only the conditional bridge with official Lean 4.26.0."
+  },
+  "result": {
+    "coverage": "whole-theorem",
+    "declaration": "PagingGap.minimum_specializes",
+    "checked_type": "∀ (f l : PagingGap.Cost) (k : Nat), 2 ≤ k → (∀ d : Nat, 1 ≤ d → d < k → PagingGap.minimumLength (PagingGap.saves f l d) (k + 2 + d)) → PagingGap.minimumLength (fun w => f w < l w) (k + 3)",
+    "toolchain": "leanprover/lean4:v4.26.0",
+    "axioms": [],
+    "approved_axioms": [],
+    "dependency_revisions": {}
+  }
+}

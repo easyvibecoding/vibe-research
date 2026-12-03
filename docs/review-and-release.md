@@ -2,6 +2,8 @@
 
 The fast path is unchanged. After one question, produce a scoped witness or measurement and run `check`. If a result has to travel to another topic, reviewer, or paper, use the next steps. None calls a model or publication service.
 
+For adjacent research that is claimed to answer something in the original topic, add a [scoped handoff](claim-handoffs.md). A partial transfer names the exact atom it covers and does not clear other parts of the original question.
+
 ## 1. Find the claim and its consumers
 
 ~~~sh

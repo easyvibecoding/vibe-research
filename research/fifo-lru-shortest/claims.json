@@ -75,6 +75,32 @@
         "program",
         "toolchain"
       ]
+    },
+    {
+      "id": "fifo-lru-shortest:C004",
+      "kind": "proved",
+      "statement": "For every k >= 2, the minimum trace length for strictly fewer FIFO misses than LRU misses is k+3.",
+      "scope": "Equal initially empty integer k-slot caches with k >= 2, unit pages, and standard demand paging. Written proof. Minimum length only.",
+      "depends_on": [],
+      "evidence": [
+        "proof",
+        "proof-review",
+        "ostep"
+      ]
+    },
+    {
+      "id": "fifo-lru-shortest:C005",
+      "kind": "proved",
+      "statement": "There are exactly k-1 shortest FIFO-winning relabeling classes, precisely a1,...,aj,a1,a(j+1),...,ak,b,a2 for 2 <= j <= k and distinct labels. FIFO and LRU miss k+1 and k+2 times.",
+      "scope": "Equal initially empty integer k-slot caches with k >= 2, unit pages, and standard demand paging. Written proof. Classification of all shortest traces.",
+      "depends_on": [
+        "fifo-lru-shortest:C004"
+      ],
+      "evidence": [
+        "proof",
+        "proof-review",
+        "ostep"
+      ]
     }
   ],
   "replay": {

@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "topic": "fifo-lru-gap",
+  "question": "For equal empty caches, how short can a trace be if FIFO saves at least d misses over LRU?",
+  "artifacts": {
+    "program": {
+      "path": "reproduce.py",
+      "sha256": "6d70332b578359adb67ac5614126934afa4400aab8d85c1c5120de715cbfe9b8"
+    },
+    "output": {
+      "path": "evidence/result.json",
+      "sha256": "4f5e92f9eb8af2abc88153ac87c1787ebf27675eb74d8ae50e53c9d89430c48f"
+    },
+    "proof": {
+      "path": "evidence/proof.md",
+      "sha256": "11515603bab6fb319938ef8c0a276a6d8b8cbd2d5efeb219e863cf3e8b0fc43a"
+    },
+    "lean-program": {
+      "path": "VibeProof.lean",
+      "sha256": "2fdcefb4e7da76544ae64581f86c19d6ef9fc742fea475b53e77f12494e6b8bf"
+    },
+    "toolchain": {
+      "path": "lean-toolchain",
+      "sha256": "e8173aad377a6d70041e5f7a5d8895ed587628f5cab243c53a18c40a1b7b6bf8"
+    },
+    "boundary-link": {
+      "path": "evidence/boundary-link.md",
+      "sha256": "8f6311c3b7ac30b9b42c15611295489f240605898b143df45be9769a007da6fe"
+    },
+    "handoff-minimum": {
+      "path": "evidence/handoff-minimum.json",
+      "sha256": "11ce9fb4166377d0da14936b29710b8b3716365f52e0fdd18feb29623a47e633"
+    },
+    "handoff-counterexample": {
+      "path": "evidence/handoff-counterexample.json",
+      "sha256": "004baa30842d840f6374cc24218752f0479b2ec810b8c3523b36a304286f7919"
+    }
+  },
+  "sources": {},
+  "claims": [
+    {
+      "id": "fifo-lru-gap:C001",
+      "kind": "observation",
+      "statement": "An exhaustive relabeling search measured the maximum FIFO advantage for every capacity 1 to 5 and every trace length 0 to 9.",
+      "scope": "Equal initially empty caches, unit pages, ordinary demand paging. Advantage means LRU misses minus FIFO misses. This finite grid counts 132215 capacity/word pairs. No noise, randomness or claim about larger inputs.",
+      "depends_on": [],
+      "evidence": [
+        "program",
+        "output"
+      ]
+    },
+    {
+      "id": "fifo-lru-gap:C002",
+      "kind": "proved",
+      "statement": "For every k >= 2 and 1 <= d <= k-1, the minimum length to save at least d FIFO misses over LRU is k+2+d.",
+      "scope": "Equal initially empty caches, unit pages, ordinary demand paging. Advantage means LRU misses minus FIFO misses. Written proof in the stated band, not a Lean proof of the paging theorem.",
+      "depends_on": [],
+      "evidence": [
+        "proof"
+      ]
+    },
+    {
+      "id": "fifo-lru-gap:C003",
+      "kind": "counterexample",
+      "statement": "At k=2 and d=2 the minimum is 7, not 6. ABACBAC incurs 4 FIFO misses and 6 LRU misses.",
+      "scope": "Equal initially empty caches, unit pages, ordinary demand paging. Advantage means LRU misses minus FIFO misses. No six-request trace attains two fewer misses. This refutes extrapolation of the band formula to all positive d.",
+      "depends_on": [],
+      "evidence": [
+        "program",
+        "output",
+        "proof"
+      ]
+    },
+    {
+      "id": "fifo-lru-gap:C004",
+      "kind": "formal",
+      "statement": "Assuming the band minimum statement, setting d=1 yields the original minimum length k+3 for a strict FIFO win.",
+      "scope": "Whole theorem of the conditional specialization for natural-number cost functions on finite traces, PagingGap.minimum_specializes. The premise, actual paging behavior and classification are not formalized here.",
+      "depends_on": [],
+      "evidence": [
+        "lean-program",
+        "toolchain",
+        "handoff-minimum"
+      ]
+    },
+    {
+      "id": "fifo-lru-gap:C005",
+      "kind": "derivation",
+      "statement": "The k=2, d=2 boundary result refutes the unqualified extension to all positive d.",
+      "scope": "Counterexample link only, with an explicit premise and contradicted conclusion. This is not transfer of proof to the extrapolation.",
+      "depends_on": [],
+      "evidence": [
+        "boundary-link",
+        "handoff-counterexample"
+      ]
+    },
+    {
+      "id": "fifo-lru-gap:C006",
+      "kind": "conjecture",
+      "statement": "For every k >= 2 and d >= 1 the minimum length to save at least d FIFO misses over LRU is k+2+d.",
+      "scope": "Equal initially empty caches, unit pages, ordinary demand paging. Advantage means LRU misses minus FIFO misses. Retained as an attempted extrapolation, falsified by the boundary counterexample.",
+      "depends_on": [],
+      "evidence": []
+    }
+  ],
+  "replay": {
+    "entry": "program",
+    "expected": "output",
+    "inputs": []
+  }
+}

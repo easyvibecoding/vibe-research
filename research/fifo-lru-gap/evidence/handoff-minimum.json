@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "source": {
+    "id": "fifo-lru-gap:C002",
+    "closure_sha256": "d50786310ca5f975fbe6f5a54db38855e4c120983b027d3817f3de51e4804c5f"
+  },
+  "target": {
+    "id": "fifo-lru-shortest:C004",
+    "closure_sha256": "c43a570e6e9452a20ca320f178e94a7838bfd6fe115f2036f36bce5e84241b8c"
+  },
+  "relation": "partial",
+  "argument": "lean-program"
+}

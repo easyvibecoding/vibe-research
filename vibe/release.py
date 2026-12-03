@@ -83,7 +83,7 @@ def results_text(result):
             f"Coverage: {coverage}.")
 
 
-def source_tex(registry, slug, claims, report, format_name, source):
+def source_tex(registry, slug, claims, report, format_name, source, handoff=None):
     question = registry.topics[slug].manifest["question"]
     status = "LOCAL PAPER DRAFT / NOT PUBLISHED" if format_name == "paper" else "SHORT RESEARCH NOTE / NOT A PAPER"
     report_by_id = {item["claim"]: item for item in report}
@@ -124,6 +124,14 @@ def source_tex(registry, slug, claims, report, format_name, source):
         r"\href{" + source + r"}{Git commit} \texttt{" + tex(source.rsplit("/", 1)[1]) + "}"
         if source else "not pinned in this note."
     ))
+    if handoff:
+        content.append(r"\section*{Relationship to adjacent work}")
+        content.append(tex(f"{handoff['source']} -> {handoff['target']} via {handoff['bridge']}. "
+                           f"Relationship: {handoff['relation']}. Decision: {handoff['status']}."))
+        if handoff["argument"]:
+            content.append(tex("Transfer argument: " + handoff["argument"]["path"] + "."))
+        content.append("This mapping applies only to the named target. Checking a bridge does not prove "
+                       "its premise, establish other claims, or replace a claim's own review.")
     if any(item["claim"] not in claims for item in report):
         content.append(r"\section*{Supporting claims}")
         for item in report:
@@ -168,7 +176,7 @@ def compile_pdf(output, filename, compiler, epoch):
     return pdf, None
 
 
-def draft(registry, slug, claims, report, args):
+def draft(registry, slug, claims, report, args, *, handoff=None):
     require(args.kind in ("note", "paper") and slug in registry.topics, f"unknown topic {slug}")
     require(not args.supplement_pdf or args.kind == "paper", "supplemental PDFs apply only to a paper")
     source = epoch = None
@@ -190,9 +198,10 @@ def draft(registry, slug, claims, report, args):
     output.mkdir(parents=True, exist_ok=False)
     stem = args.kind
     filename = f"{stem}.tex"
-    (output / filename).write_text(source_tex(registry, slug, claims, report, args.kind, source), encoding="utf-8")
+    (output / filename).write_text(source_tex(registry, slug, claims, report, args.kind, source, handoff), encoding="utf-8")
     (output / "readiness.json").write_text(json_text({"kind": args.kind, "source_commit": args.commit,
-                                                     "source": source, "checks": report}), encoding="utf-8")
+                                                     "source": source, "checks": report,
+                                                     **({"handoff": handoff} if handoff else {})}), encoding="utf-8")
     pdf, limitation = compile_pdf(output, filename, args.compiler, epoch) if not args.tex_only else (None, "TeX only requested")
     if args.kind == "paper" and pdf:
         deposit = output / "zenodo"

@@ -3,12 +3,22 @@
 from pathlib import Path
 
 from research import Invalid, SHA256, require
-from . import doi, release, verify
+from . import doi, handoff, release, verify
 from .registry import Registry, digest, json_text, read_json
 
 
 def output_json(data):
     print(json_text(data), end="")
+
+
+def handoff_summary(ui, result):
+    return ui.text("handoff_status", **{**result, "status": ui.text("handoff_" + result["status"])})
+
+
+def readiness(registry, targets, args):
+    if args.via:
+        return handoff.inspect(registry, args.via, args.receipt, args.accept_review, targets=targets)
+    return verify.gate(registry, targets, args.receipt, args.accept_review), None
 
 
 def approval_options(parser):
@@ -33,9 +43,14 @@ def add_commands(commands, ui):
     verify_cmd.add_argument("--out", type=Path, help="new receipt path, will not overwrite")
     verify_cmd.add_argument("--lean-bin", help="direct path to the already available pinned Lean binary")
     verify_cmd.add_argument("--trusted-host", action="store_true", help=ui.text("host_mode"))
+    link = commands.add_parser("handoff", help=ui.text("handoff_help"))
+    link.add_argument("bridge")
+    link.add_argument("--json", action="store_true")
+    approval_options(link)
     gate = commands.add_parser("gate", help=ui.text("gate_help"))
     gate.add_argument("claims", nargs="+")
     gate.add_argument("--json", action="store_true")
+    gate.add_argument("--via", metavar="BRIDGE_CLAIM", help=ui.text("via_help"))
     approval_options(gate)
     draft = commands.add_parser("draft", help=ui.text("draft_help"))
     draft.add_argument("topic")
@@ -45,6 +60,7 @@ def add_commands(commands, ui):
     draft.add_argument("--output", type=Path, required=True, help="new output directory")
     draft.add_argument("--compiler", default="pdflatex", choices=("pdflatex", "xelatex", "lualatex"))
     draft.add_argument("--tex-only", action="store_true")
+    draft.add_argument("--via", metavar="BRIDGE_CLAIM", help=ui.text("via_help"))
     draft.add_argument("--supplement-pdf", action="append", default=[], type=Path,
                        help="additional reviewed PDF tracked in the fixed paper commit")
     approval_options(draft)
@@ -154,14 +170,23 @@ def dispatch(root, args, ui):
             output_json({"receipt": str(args.out), "receipt_sha256": digest(receipt), "result": receipt["result"]})
         return 0
     require(all(SHA256.fullmatch(s) for s in args.accept_review), "accepted review must be a SHA-256")
-    if command == "gate":
-        report = verify.gate(r, args.claims, args.receipt, args.accept_review)
-        ready = all(row["status"] == "ready" for row in report)
+    if command == "handoff":
+        report, result = handoff.inspect(r, args.bridge, args.receipt, args.accept_review)
         if args.json:
-            output_json({"ready": ready, "checks": report})
+            output_json({**result, "checks": report})
+        else:
+            print(handoff_summary(ui, result))
+        return 0
+    if command == "gate":
+        report, result = readiness(r, args.claims, args)
+        ready = all(row["status"] == "ready" for row in report) and (result is None or result["supports_target"])
+        if args.json:
+            output_json({"ready": ready, "checks": report, **({"handoff": result} if result else {})})
         else:
             for row in report:
                 print(f"{row['claim']} {ui.text(row['status'])}: {row.get('reason', row.get('coverage', ''))}")
+            if result:
+                print(handoff_summary(ui, result))
             print(ui.text("gate_ready" if ready else "gate_blocked"))
         return 0 if ready else 1
     require(args.topic in r.topics, "unknown topic")
@@ -169,8 +194,10 @@ def dispatch(root, args, ui):
     require(claims or args.kind == "note", "paper needs at least one scoped claim")
     require(len(set(claims)) == len(claims) and all(cid in r.topics[args.topic].claims for cid in claims),
             "draft requires distinct claim IDs belonging to the selected topic")
-    report = verify.gate(r, claims, args.receipt, args.accept_review)
-    output, pdf, limitation = release.draft(r, args.topic, claims, report, args)
+    report, result = readiness(r, claims, args)
+    if args.kind == "paper" and result is not None:
+        require(result["supports_target"], f"paper gate blocked: handoff has no verified support ({result['status']})")
+    output, pdf, limitation = release.draft(r, args.topic, claims, report, args, handoff=result)
     print(ui.text("draft_" + args.kind, output=output))
     if pdf:
         print(f"PDF: {pdf}")

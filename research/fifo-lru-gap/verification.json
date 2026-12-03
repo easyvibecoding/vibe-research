@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "author": "vibe-gap-demo-author",
+  "claims": {
+    "fifo-lru-gap:C004": {
+      "profile": "lean4",
+      "proof": "lean-program",
+      "toolchain": "toolchain",
+      "declaration": "PagingGap.minimum_specializes",
+      "expected_type": "∀ (f l : PagingGap.Cost) (k : Nat), 2 ≤ k → (∀ d : Nat, 1 ≤ d → d < k → PagingGap.minimumLength (PagingGap.saves f l d) (k + 2 + d)) → PagingGap.minimumLength (fun w => f w < l w) (k + 3)",
+      "coverage": "whole-theorem",
+      "approved_axioms": [],
+      "dependencies": {}
+    }
+  }
+}

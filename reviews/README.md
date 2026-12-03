@@ -13,3 +13,5 @@ python3 -B research.py gate search-handoff:C001 \
 ~~~
 
 Paging commands are in [the development validation](../docs/validation-v04.md). The [v03 files](v03/) belong to the [v0.3.0 checkout](https://github.com/easyvibecoding/vibe-research/tree/3ef2d54fa36503e2aee55e5d4cabd37929696a9a). The original two files directly in this directory belong to the [v0.2 checkout](https://github.com/easyvibecoding/vibe-research/tree/750721dc67a52b17d643784de45b6c04bededf26). Do not accept a stale receipt just because its scientific fixture has not changed.
+
+The [paging-gap receipt](gap/fifo-lru-gap-C004.json) verifies only the conditional specialization, independently of the [written proof review](gap/independent-review.md). [Handoff validation and commands](../docs/validation-gap-handoff.md).
