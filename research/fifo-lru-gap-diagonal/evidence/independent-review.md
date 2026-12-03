@@ -1,0 +1,9 @@
+# Independent review of the diagonal gap
+
+A fresh Codex CLI session checked out the pre-follow-up framework at `24f6bb6`. It received only the paging model and the question for gap at least `k`, without the proposed length or trace. It ran the existing gap-topic `check`, derived the bound and witness, and then ran its own search and simulation. The run finished in 71.5 seconds wall time. This is a report of that review, not a typed receipt or a session transcript.
+
+Its lower bound used the equality case of the general first-eviction bound. A trace of length `2k+2` that saves `k) misses must have exactly one common hit before the first different eviction and then only positive steps. The hit must refresh the earliest loaded page after page 2 arrives, or both policies still evict the same page. The `k-1) forced positive steps then bring in precisely the FIFO-only pages, one at a time, until the sets agree. This is an alternative to the fixed-set argument in [the written proof](proof.md). The reviewer derived the same witness with two new pages and the same counts.
+
+The independent search stepped each cache with its own implementation and retained the maximum gap by canonical pair and exact depth, stopping at the threshold or depth `4k`. It found first lengths **7, 9, 11, 13, 15** at capacities 2–6, with peak state counts **4, 15, 72, 438, 3228**. A second simulation within the review used a FIFO deque and an LRU ordered dictionary rather than the search transition to check the constructed witness for all capacities 2–20. The endpoint tuples `(length, FIFO, LRU, gap)` were `(7, 4, 6, 2)` and `(43, 22, 42, 20)`. The reviewer did not read the tracked follow-up implementation or its recorded output.
+
+These checks corroborate the proof without proving the unbounded claim by enumeration. The result is not Lean-formalized and says nothing about uniqueness, classification, larger thresholds, or bibliographic novelty.

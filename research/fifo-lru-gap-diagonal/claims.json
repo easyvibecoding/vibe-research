@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "topic": "fifo-lru-gap-diagonal",
+  "question": "When can equal-capacity FIFO first save k misses over LRU at capacity k?",
+  "artifacts": {
+    "program": {
+      "path": "reproduce.py",
+      "sha256": "2951475ad4e0bbaacad4d4d19c82e1919effdddc289654947ca22b140bd3bc5c"
+    },
+    "output": {
+      "path": "evidence/result.json",
+      "sha256": "746dc80a5b951ec01481990811c192b462ca7c1ab5a227520142e0bdadc2013a"
+    },
+    "proof": {
+      "path": "evidence/proof.md",
+      "sha256": "a47b16a553c277710a9927d1973b6a06bb845bc820e202c4db121679479a0923"
+    },
+    "independent-review": {
+      "path": "evidence/independent-review.md",
+      "sha256": "5372c7289b3ac57ae4bc2b0e07e01296eadba2e1e27afe8599643ffc3d3f034b"
+    }
+  },
+  "sources": {},
+  "claims": [
+    {
+      "id": "fifo-lru-gap-diagonal:C001",
+      "kind": "observation",
+      "statement": "Exact normalized-state search reaches FIFO savings of at least k misses first at lengths 7, 9, 11, 13, 15 for capacities 2, 3, 4, 5, 6. The constructed witnesses attain exactly k at length 2k+3 for capacities 2 through 20.",
+      "scope": "Initially empty equal integer k-slot FIFO and LRU caches for k >= 2, unit pages, sequential standard demand paging. Search only for capacities 2 to 6, through length 2k+3. Capacities 7 to 20 witness simulation only.",
+      "depends_on": [],
+      "evidence": [
+        "program",
+        "output",
+        "independent-review"
+      ]
+    },
+    {
+      "id": "fifo-lru-gap-diagonal:C002",
+      "kind": "proved",
+      "statement": "The shortest length for a FIFO advantage of at least k misses at capacity k is 2k+3. The distinct-label trace a1,...,ak,a1,x,a2,...,ak,y,x attains it with k+2 FIFO misses and 2k+2 LRU misses.",
+      "scope": "Initially empty equal integer k-slot FIFO and LRU caches for k >= 2, unit pages, sequential standard demand paging. Written proof and independent review only, not Lean-formalized. No classification, larger thresholds, or novelty assertion.",
+      "depends_on": [],
+      "evidence": [
+        "proof",
+        "independent-review"
+      ]
+    }
+  ],
+  "replay": {
+    "entry": "program",
+    "expected": "output",
+    "inputs": []
+  }
+}

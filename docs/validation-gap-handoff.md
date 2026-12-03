@@ -1,6 +1,6 @@
 # Validation: open exploration and the paging-gap handoff
 
-The baseline was the public [`4d0afd7` checkout](https://github.com/easyvibecoding/vibe-research/tree/4d0afd71d7ecd0cc0c4f7d7a27f96b32b72a8e36). The changes described here are local development work, not a new release or a public commit.
+The baseline was the public [`4d0afd7` checkout](https://github.com/easyvibecoding/vibe-research/tree/4d0afd71d7ecd0cc0c4f7d7a27f96b32b72a8e36). This records the subsequent development work on handoffs, not a tagged release. The [diagonal threshold](../research/fifo-lru-gap-diagonal/README.md) is a separate result.
 
 ## Before the change
 
@@ -35,7 +35,7 @@ Measured on one arm64 Mac with CPython 3.15.2, including interpreter startup. Th
 | Current accepted handoff inspect | 66.97 ms |
 | Reviewed local branch replay (five launches) | 350.02 ms |
 
-The fast check and the original safe replay JSON matched byte for byte. The tiny observed difference between the two gate medians is within the run-to-run spread, not a claim of universal performance. No formal tool is launched by the gate. The new finite branch is not a new sandbox backend and does not relax the old one. This change was exercised on the Mac with actual Codex and Lean, not a fresh remote CI run or alternate agent verification.
+The fast check and the original safe replay JSON matched byte for byte. The tiny observed difference between the two gate medians is within the run-to-run spread, not a claim of universal performance. No formal tool is launched by the gate. The new finite branch is not a new sandbox backend and does not relax the old one. These measurements and Codex/Lean runs were on a Mac. Core CI and other agents do not attest to the local review sessions.
 
 ## Reproduce
 
