@@ -39,6 +39,6 @@ python3 research.py replay my-topic
 | [從 repo 接手比較預算](research/search-handoff/README.md) | 跨題接續，只依賴上游基準與本題的 155 次預算。上游改動會讓下游收據失效。 |
 | [Lean 主定理與局部引理](research/lean-add-zero/README.md) | 固定 Lean 4.26.0，區分完整定理與只驗了其中一半。 |
 
-實機計時、獨立核對和其他 Agent 的驗證狀態見 [v0.1 驗收紀錄](docs/validation.md)。
+實機計時、獨立核對和其他 Agent 的驗證狀態見 [v0.2 驗收紀錄](docs/validation-v02.md)及 [v0.1 基線](docs/validation.md)。
 
 本框架借用 `math` 的分題索引、穩定主張 ID、直接依賴、驗證範圍與重跑入口，沒有移植它的研究或發表流程。[固定版本的工作約定](https://github.com/easyvibecoding/math/blob/2aae797f844c8e862bb5ace7b43789b89df73e2f/AGENTS.md)、[主張索引](https://github.com/easyvibecoding/math/blob/2aae797f844c8e862bb5ace7b43789b89df73e2f/research/claim-index.md)、[重跑範例](https://github.com/easyvibecoding/math/blob/2aae797f844c8e862bb5ace7b43789b89df73e2f/research/benchmark-replay/README.md)。

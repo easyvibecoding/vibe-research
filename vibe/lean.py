@@ -84,8 +84,24 @@ def run(registry, cid, plan, executable=None):
             dest.write_bytes(registry.artifact(cid, dependency["artifact"]).data)
         invoke(binary, ["-o", "VibeProof.olean", "VibeProof.lean"], work, env)
         (work / "VibeAudit.lean").write_text(
-            f"import VibeProof\nset_option autoImplicit false\n"
-            f"example : ({plan['expected_type']}) := @{decl}\n#print axioms {decl}\n",
+            f"""import Lean
+import VibeProof
+open Lean Elab Command Meta
+set_option autoImplicit false
+def vibeExpectedContract : Prop := ({plan['expected_type']})
+run_cmd
+  liftTermElabM do
+    let actual ← getConstInfo `{decl}
+    let expected ← getConstInfo `vibeExpectedContract
+    let .thmInfo _ := actual | throwError "expected a theorem declaration"
+    let .defnInfo wanted := expected | throwError "expected proposition missing"
+    unless actual.levelParams.length == wanted.levelParams.length do
+      throwError "declaration has a different universe signature"
+    let proposition := wanted.value.instantiateLevelParams wanted.levelParams (actual.levelParams.map Level.param)
+    unless ← isDefEq actual.type proposition do
+      throwError m!"theorem type mismatch: expected {{proposition}}, got {{actual.type}}"
+#print axioms {decl}
+""",
             encoding="utf-8",
         )
         output = invoke(binary, ["VibeAudit.lean"], work, env)

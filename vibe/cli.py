@@ -44,16 +44,25 @@ def add_commands(commands):
     draft.add_argument("--output", type=Path, required=True, help="new output directory")
     draft.add_argument("--compiler", default="pdflatex", choices=("pdflatex", "xelatex", "lualatex"))
     draft.add_argument("--tex-only", action="store_true")
+    draft.add_argument("--supplement-pdf", action="append", default=[], type=Path,
+                       help="additional reviewed PDF tracked in the fixed paper commit")
     approval_options(draft)
     doi_parser = commands.add_parser("doi", help="manage an offline index of verified published versions")
     actions = doi_parser.add_subparsers(dest="doi_action", required=True)
+    manifest = actions.add_parser("manifest", help="hash every file in one local intended upload directory")
+    manifest.add_argument("--kind", choices=doi.KINDS, required=True)
+    manifest.add_argument("--files-dir", type=Path, required=True)
+    compare = actions.add_parser("compare", help="dry-run a version change using complete manifests")
+    compare.add_argument("--previous", type=Path, required=True, help="verified previous full manifest or version receipt")
+    compare.add_argument("--intended", type=Path, required=True, help="intended manifest, compared to actual local bytes")
+    compare.add_argument("--files-dir", type=Path, required=True)
     for action in ("check", "render", "record"):
         action_parser = actions.add_parser(action)
         action_parser.add_argument("--index", type=Path)
         action_parser.add_argument("--fixture", action="store_true", help="only accept sandbox records in a separate index")
         if action == "record":
             action_parser.add_argument("--evidence", type=Path, required=True)
-            action_parser.add_argument("--pdf", type=Path, required=True, help="operator-downloaded published PDF")
+            action_parser.add_argument("--files-dir", type=Path, required=True, help="directory of all downloaded published files")
             action_parser.add_argument("--confirm-published", action="store_true",
                                        help="affirm that you checked the live record, download, and versions")
             action_parser.add_argument("--markdown", type=Path, help="also update this index view")
@@ -85,13 +94,19 @@ def impact_data(registry, cid, baseline):
 
 
 def doi_dispatch(root, args):
+    if args.doi_action == "manifest":
+        output_json({"kind": args.kind, "files": doi.files_on_disk(args.files_dir, args.kind)})
+        return
+    if args.doi_action == "compare":
+        output_json(doi.compare(read_json(args.previous), read_json(args.intended), args.files_dir))
+        return
     production = root / "docs" / "doi-index.json"
     index = args.index or production
     require(not args.fixture or index.resolve() != production.resolve(), "sandbox fixtures require a separate index")
     if args.doi_action == "record":
         require(args.confirm_published, "record only after verifying the live published record and its PDF")
         md = args.markdown or (production.with_suffix(".md") if index == production else None)
-        inserted = doi.record(index, production, args.evidence, args.pdf, args.fixture, md)
+        inserted = doi.record(index, production, args.evidence, args.files_dir, args.fixture, md)
         print("Recorded verified version locally" if inserted else "Already recorded; no duplicate added")
     else:
         rows = doi.rows(index, args.fixture)

@@ -1,4 +1,4 @@
-# Published paper versions
+# Published resource versions
 
 Only operator-verified published versions belong here.
 

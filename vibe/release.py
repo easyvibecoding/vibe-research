@@ -6,7 +6,8 @@ import re
 import shutil
 import subprocess
 
-from research import Invalid, require, sha
+from research import Invalid, require
+from . import doi
 from .registry import json_text
 
 
@@ -22,17 +23,17 @@ def git(root, *args):
     return p.stdout.strip()
 
 
-def pin(root, sha_arg, receipts):
+def pin(root, sha_arg, release_inputs):
     require(isinstance(sha_arg, str) and re.fullmatch(r"[0-9a-f]{40}", sha_arg),
             "paper draft requires --commit with the full source commit SHA")
     require(git(root, "rev-parse", "HEAD") == sha_arg, "paper draft must run in a checkout at --commit")
     require(not git(root, "status", "--porcelain", "--untracked-files=all"),
             "paper draft requires a clean checkout; keep generated output outside it")
-    for path in receipts:
+    for path in release_inputs:
         try:
             relative = path.resolve().relative_to(root.resolve())
         except ValueError as exc:
-            raise Invalid("paper receipts must be tracked inside the pinned checkout") from exc
+            raise Invalid("paper receipts and supplemental PDFs must be tracked inside the pinned checkout") from exc
         git(root, "ls-files", "--error-unmatch", "--", relative.as_posix())
     origin = git(root, "remote", "get-url", "origin")
     match = REPO_URL.fullmatch(origin)
@@ -144,11 +145,20 @@ def compile_pdf(output, filename, compiler, epoch):
 
 def draft(registry, slug, claims, report, args):
     require(args.kind in ("note", "paper") and slug in registry.topics, f"unknown topic {slug}")
+    require(not args.supplement_pdf or args.kind == "paper", "supplemental PDFs apply only to a paper")
     source = epoch = None
     if args.kind == "paper":
         blocked = [f"{row['claim']}: {row['reason']}" for row in report if row["status"] != "ready"]
         require(not blocked, "paper gate blocked: " + " | ".join(blocked))
-        source, epoch = pin(registry.root, args.commit, args.receipt)
+        source, epoch = pin(registry.root, args.commit, [*args.receipt, *args.supplement_pdf])
+        used = {"paper.pdf"}
+        for item in args.supplement_pdf:
+            name = item.name.casefold()
+            require(doi.FILENAME.fullmatch(item.name) and name.endswith(".pdf") and name not in used
+                    and item.is_file() and not item.is_symlink(), "supplements need distinct fixed PDF filenames")
+            with item.open("rb") as src:
+                require(src.read(5) == b"%PDF-", f"supplement is not a PDF: {item.name}")
+            used.add(name)
     elif args.commit:
         require(args.commit == git(registry.root, "rev-parse", "HEAD"), "note --commit does not match current HEAD")
     output = args.output
@@ -165,6 +175,11 @@ def draft(registry, slug, claims, report, args):
         files.mkdir(parents=True)
         deposit_pdf = files / "paper.pdf"
         shutil.copyfile(pdf, deposit_pdf)
+        for item in args.supplement_pdf:
+            shutil.copyfile(item, files / item.name)
+        upload = doi.files_on_disk(files, "paper")
+        (deposit / "manifest.json").write_text(json_text({"kind": "paper", "topic": slug, "files": upload}),
+                                              encoding="utf-8")
         meta = {
             "state": "local-draft-not-published",
             "resource_type": "publication-preprint",
@@ -176,7 +191,7 @@ def draft(registry, slug, claims, report, args):
                                       "Confirm rights and access choice", "Check for an existing record or version",
                                       "Ensure the fixed source link has the intended reader access"],
             "fixed_source": {"commit": args.commit, "url": source},
-            "upload_files": [{"filename": "paper.pdf", "sha256": sha(deposit_pdf.read_bytes())}],
+            "upload_files": upload,
         }
         (deposit / "metadata.json").write_text(json_text(meta), encoding="utf-8")
     return output, pdf, limitation
