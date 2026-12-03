@@ -45,6 +45,13 @@ TEX = {c: v for c, v in zip(
     "\\{}#$%&_^~",
     (r"\textbackslash{}", r"\{", r"\}", r"\#", r"\$", r"\%", r"\&", r"\_", r"\textasciicircum{}", r"\textasciitilde{}"),
 )}
+TEX.update({
+    "<": r"\textless{}", ">": r"\textgreater{}",
+    "∀": r"\ensuremath{\forall}", "∃": r"\ensuremath{\exists}",
+    "≤": r"\ensuremath{\leq}", "≥": r"\ensuremath{\geq}", "≠": r"\ensuremath{\neq}",
+    "→": r"\ensuremath{\to}", "∧": r"\ensuremath{\land}", "∨": r"\ensuremath{\lor}",
+    "∈": r"\ensuremath{\in}", "ℕ": r"\ensuremath{\mathbb{N}}",
+})
 
 
 def tex(value):
@@ -58,7 +65,7 @@ def results_text(result):
                 f"and {result['pooled_median']}. Refuted equality: {result['violated']}.")
     if coverage == "pinned-seeded-fixture":
         return (f"Seeds {result['seeds']}. Baseline {result['baseline']} and candidate {result['candidate']} "
-                f"character comparisons. {result['limits']} Environment: {result['environment']}.")
+                f"character comparisons. {result['limits']} Environment: {result['environment'].rstrip('.')}.")
     if coverage == "pinned-fixture-budget-only":
         return (f"Comparison budget {result['maximum_comparisons']}. Candidate {result['candidate']}, "
                 f"baseline {result['baseline']}. Applies only to the upstream pinned fixture.")
@@ -73,13 +80,17 @@ def source_tex(registry, slug, claims, report, format_name, source):
     report_by_id = {item["claim"]: item for item in report}
     content = [
         r"\documentclass[11pt]{article}",
-        r"\usepackage[margin=1in]{geometry}",
+        r"\usepackage[T1]{fontenc}",
+        r"\usepackage{lmodern}",
+        r"\usepackage{amssymb}",
+        r"\usepackage[margin=0.82in]{geometry}",
         r"\usepackage[hidelinks]{hyperref}",
+        r"\ifdefined\pdfgentounicode\input{glyphtounicode}\pdfgentounicode=1\fi",
         r"\setlength{\parindent}{0pt}",
         r"\setlength{\parskip}{0.55em}",
-        r"\title{" + tex(question) + "}",
-        r"\author{}", r"\date{}", r"\begin{document}", r"\maketitle",
-        r"\begin{center}\small\textbf{" + tex(status) + r"}\end{center}",
+        r"\begin{document}",
+        r"\begin{center}{\LARGE\textbf{" + tex(question) + r"}}\par\medskip"
+        r"\small\textbf{" + tex(status) + r"}\end{center}",
         r"\section*{Result and applicability}",
     ]
     if not claims:
@@ -100,12 +111,16 @@ def source_tex(registry, slug, claims, report, format_name, source):
             detail = item["path"] if item["type"] == "artifact" else f"{item['url']} ({item['version']}, {item['locator']})"
             content.append(r"\textbf{" + tex(key) + r".} " + tex(detail))
         content.append(r"\par Replay guide: " + tex(claim["replay"]["guide"]))
-    content.append(r"\par Fixed source and evidence: " + (r"\url{" + source + "}" if source else "not pinned in this note."))
+    content.append(r"\par Fixed source and evidence: " + (
+        r"\href{" + source + r"}{Git commit} \texttt{" + tex(source.rsplit("/", 1)[1]) + "}"
+        if source else "not pinned in this note."
+    ))
     if any(item["claim"] not in claims for item in report):
         content.append(r"\section*{Supporting claims}")
         for item in report:
             if item["claim"] not in claims:
-                content.append(tex(f"{item['claim']}: {item['status']} / {item.get('coverage', item.get('reason', ''))}"))
+                text = results_text(item["result"]) if item["status"] == "ready" else item["reason"]
+                content.append(r"\textbf{" + tex(item["claim"]) + r".} " + tex(text))
     content.extend([
         r"\section*{Disclosures and limits}",
         "This text was assembled by a research workflow from the scoped claim and evidence records. "
@@ -115,8 +130,9 @@ def source_tex(registry, slug, claims, report, format_name, source):
     for item in report:
         if item["status"] == "ready":
             reviewer = item["reviewer"]
-            content.append(tex(f"Review of {item['claim']}: {reviewer['id']} ({reviewer['provenance']}). "
-                               "This attribution is provenance, not a cryptographic attestation."))
+            ref = item["receipt_sha256"][:12]
+            content.append(tex(f"Review of {item['claim']} by {reviewer['id']}. "
+                               f"Receipt {ref} records the method and provenance."))
     return "\n\n".join([*content, r"\end{document}", ""])
 
 
