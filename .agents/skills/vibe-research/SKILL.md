@@ -4,3 +4,5 @@ description: Turn a one-line research question into a scoped, independently chec
 ---
 
 Read `docs/contract.md` from the repository root before starting a research topic. It defines the shared workflow, artifact format, and opt-in replay. Use `research.py` and keep the user's topic, evidence and unresolved limits together. Report the claim ID, evidence path, actual results of check and replay, and what remains unverified.
+
+For handoff, formal checks, independent review, or drafting, use `docs/review-and-release.md`. Keep the fast check distinct from evidence review. Report blocked gates and checked scope; never treat a lemma or a local draft as a published, fully verified result.

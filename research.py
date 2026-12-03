@@ -115,6 +115,8 @@ class Replay:
 class Topic:
     claims: dict
     replay: Replay | None
+    manifest: dict
+    artifacts: dict[str, Artifact]
 
 
 def read_evidence(topic_dir, manifest):
@@ -171,7 +173,7 @@ def read_replay(slug, spec, artifacts):
     return Replay(entry, expected, tuple(inputs), digest)
 
 
-def load_topic(base, slug):
+def load_topic(base, slug, allow_draft=False):
     try:
         topic_dir = folder(base / slug)
         for name in ("README.md", "REPLAY.md"):
@@ -186,7 +188,7 @@ def load_topic(base, slug):
         artifacts = read_evidence(topic_dir, manifest)
         evidence_ids = set(artifacts) | set(manifest["sources"])
         claims = {}
-        require(isinstance(manifest["claims"], list) and manifest["claims"],
+        require(isinstance(manifest["claims"], list) and (manifest["claims"] or allow_draft),
                 "draft: add at least one scoped claim before check can pass")
         for row in manifest["claims"]:
             shape(row, "id kind statement scope depends_on evidence", "claim")
@@ -204,12 +206,12 @@ def load_topic(base, slug):
             require(not missing, f"{cid}: unknown evidence: {', '.join(sorted(missing))}")
             require(kind == "conjecture" or bool(row["evidence"]), f"{cid}: {kind} needs evidence")
             claims[cid] = row
-        return Topic(claims, read_replay(slug, manifest["replay"], artifacts))
+        return Topic(claims, read_replay(slug, manifest["replay"], artifacts), manifest, artifacts)
     except (ValueError, OSError) as exc:
         raise Invalid(f"research/{slug}: {exc}") from exc
 
 
-def check_topics(root, selected):
+def check_topics(root, selected, allow_drafts=False):
     base = folder(root / "research")
     slugs = sorted(path.name for path in base.iterdir() if path.is_dir() and not path.name.startswith("."))
     if selected is not None:
@@ -220,7 +222,7 @@ def check_topics(root, selected):
     def get(slug):
         require(slug_ok(slug), f"invalid topic slug: {slug!r}")
         if slug not in cache:
-            cache[slug] = load_topic(base, slug)
+            cache[slug] = load_topic(base, slug, allow_drafts)
         return cache[slug]
 
     finished, active = set(), set()
@@ -314,8 +316,10 @@ def replay(root, slug, review_sha):
 
 
 def main():
+    from vibe.cli import add_commands, dispatch
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", action="version", version="vibe-research 0.1.0")
+    parser.add_argument("--version", action="version", version="vibe-research 0.2.0")
     commands = parser.add_subparsers(dest="command", required=True)
     start = commands.add_parser("scaffold", help="create a new topic from a one-line question")
     start.add_argument("slug")
@@ -325,6 +329,7 @@ def main():
     run = commands.add_parser("replay", help="show the replay plan or run explicitly reviewed Python")
     run.add_argument("slug")
     run.add_argument("--run-reviewed", metavar="SHA256", help="execute the exact plan you reviewed")
+    add_commands(commands)
     args = parser.parse_args()
     try:
         if args.command == "scaffold":
@@ -336,9 +341,11 @@ def main():
             print(f"Check PASS: {len(topics)} topic(s), {len(claims)} claim(s) "
                   f"with {supported} citing evidence, {reachable} reachable claim ID(s) checked "
                   "(structure and integrity only)")
-        else:
+        elif args.command == "replay":
             replay(ROOT, args.slug, args.run_reviewed)
-    except (Invalid, OSError, RecursionError) as exc:
+        else:
+            return dispatch(ROOT, args)
+    except (ValueError, OSError, RecursionError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     return 0

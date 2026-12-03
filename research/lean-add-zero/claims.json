@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "topic": "lean-add-zero",
+  "question": "Does Lean check the whole theorem or only a supporting lemma?",
+  "artifacts": {
+    "program": {
+      "path": "VibeProof.lean",
+      "sha256": "440b0dacc268d6a53da012d5cef0d0324290aa6e26589cae5060acf9b8720c23"
+    },
+    "toolchain": {
+      "path": "lean-toolchain",
+      "sha256": "e8173aad377a6d70041e5f7a5d8895ed587628f5cab243c53a18c40a1b7b6bf8"
+    }
+  },
+  "sources": {},
+  "claims": [
+    {
+      "id": "lean-add-zero:C001",
+      "kind": "formal",
+      "statement": "For all natural numbers n, n + 0 = n.",
+      "scope": "Whole declaration VibeExample.addition_zero at Lean 4.26.0, with no axioms approved.",
+      "depends_on": [],
+      "evidence": [
+        "program",
+        "toolchain"
+      ]
+    },
+    {
+      "id": "lean-add-zero:C002",
+      "kind": "formal",
+      "statement": "For all natural numbers n, both n + 0 = n and 0 + n = n.",
+      "scope": "The registered Lean declaration VibeExample.left_zero_support checks only 0 + n = n. The full conjunction is not checked by this declaration.",
+      "depends_on": [
+        "lean-add-zero:C001"
+      ],
+      "evidence": [
+        "program",
+        "toolchain"
+      ]
+    }
+  ],
+  "replay": null
+}

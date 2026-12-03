@@ -1,0 +1,8 @@
+{
+  "metric": "character-comparisons",
+  "baseline": "Visit all width-two windows and compare both positions, even after mismatch",
+  "candidate": "Visit the same windows but break at the first mismatch",
+  "generator": "python-random-threshold-v1",
+  "environment": "macOS 27.2.1 arm64, Python 3.15.2. CPU load not sampled because this is an operation-count-only benchmark.",
+  "limitations": "Pinned synthetic strings and fixed pattern aa only. No wall-time, processor, real corpus, or general speedup claim."
+}

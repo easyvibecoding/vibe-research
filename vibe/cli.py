@@ -1,0 +1,162 @@
+"""The shared Python entry point's v0.2 subcommands."""
+
+from pathlib import Path
+
+from research import Invalid, SHA256, require
+from . import doi, release, verify
+from .registry import Registry, digest, json_text, read_json
+
+
+def output_json(data):
+    print(json_text(data), end="")
+
+
+def approval_options(parser):
+    parser.add_argument("--receipt", action="append", type=Path, default=[], metavar="JSON")
+    parser.add_argument("--accept-review", action="append", default=[], metavar="RECEIPT_SHA256",
+                        help="accept the exact receipt after checking verifier provenance and statement coverage")
+
+
+def add_commands(commands):
+    registry = commands.add_parser("registry", help="lookup all claims or one exact claim ID")
+    registry.add_argument("claim", nargs="?")
+    registry.add_argument("--json", action="store_true", help="emit a snapshot suitable for impact --baseline")
+    impact = commands.add_parser("impact", help="find downstream claim IDs and optionally compare a saved snapshot")
+    impact.add_argument("claim")
+    impact.add_argument("--baseline", type=Path, help="earlier registry --json snapshot")
+    impact.add_argument("--json", action="store_true")
+    verify_cmd = commands.add_parser("verify", help="inspect or execute one typed independent verification")
+    verify_cmd.add_argument("claim")
+    verify_cmd.add_argument("--run-reviewed", metavar="PLAN_SHA256")
+    verify_cmd.add_argument("--by", help="identity of the independent reviewer or process")
+    verify_cmd.add_argument("--provenance", help="how review was performed and kept independent")
+    verify_cmd.add_argument("--out", type=Path, help="new receipt path, will not overwrite")
+    verify_cmd.add_argument("--lean-bin", help="direct path to the already available pinned Lean binary")
+    gate = commands.add_parser("gate", help="report blockers and readiness without launching an external tool")
+    gate.add_argument("claims", nargs="+")
+    gate.add_argument("--json", action="store_true")
+    approval_options(gate)
+    draft = commands.add_parser("draft", help="prepare a local short note or gated paper")
+    draft.add_argument("topic")
+    draft.add_argument("--claim", action="append", default=[], help="select a claim in this topic")
+    draft.add_argument("--kind", choices=("note", "paper"), required=True)
+    draft.add_argument("--commit", help="full pinned Git commit, required for a paper")
+    draft.add_argument("--output", type=Path, required=True, help="new output directory")
+    draft.add_argument("--compiler", default="pdflatex", choices=("pdflatex", "xelatex", "lualatex"))
+    draft.add_argument("--tex-only", action="store_true")
+    approval_options(draft)
+    doi_parser = commands.add_parser("doi", help="manage an offline index of verified published versions")
+    actions = doi_parser.add_subparsers(dest="doi_action", required=True)
+    for action in ("check", "render", "record"):
+        action_parser = actions.add_parser(action)
+        action_parser.add_argument("--index", type=Path)
+        action_parser.add_argument("--fixture", action="store_true", help="only accept sandbox records in a separate index")
+        if action == "record":
+            action_parser.add_argument("--evidence", type=Path, required=True)
+            action_parser.add_argument("--pdf", type=Path, required=True, help="operator-downloaded published PDF")
+            action_parser.add_argument("--confirm-published", action="store_true",
+                                       help="affirm that you checked the live record, download, and versions")
+            action_parser.add_argument("--markdown", type=Path, help="also update this index view")
+
+
+def impact_data(registry, cid, baseline):
+    direct, indirect = registry.affected(cid)
+    result = {"claim": cid, "direct": direct, "transitive": indirect}
+    if baseline:
+        old = read_json(baseline)
+        require(isinstance(old, dict) and old.get("schema_version") == 1 and isinstance(old.get("claims"), dict),
+                "expected a version 1 registry --json snapshot")
+        changes = {}
+        for target in [cid, *direct, *indirect]:
+            now = registry.lookup(target)
+            before = old["claims"].get(target)
+            if before is None:
+                changes[target] = "new"
+            elif isinstance(before, dict) and before.get("claim_sha256") != now["claim_sha256"]:
+                changes[target] = "claim/evidence changed"
+            elif isinstance(before, dict) and before.get("closure_sha256") != now["closure_sha256"]:
+                changes[target] = "dependency changed"
+            elif isinstance(before, dict):
+                changes[target] = "unchanged"
+            else:
+                raise Invalid(f"invalid baseline claim record: {target}")
+        result["changes"] = changes
+    return result
+
+
+def doi_dispatch(root, args):
+    production = root / "docs" / "doi-index.json"
+    index = args.index or production
+    require(not args.fixture or index.resolve() != production.resolve(), "sandbox fixtures require a separate index")
+    if args.doi_action == "record":
+        require(args.confirm_published, "record only after verifying the live published record and its PDF")
+        md = args.markdown or (production.with_suffix(".md") if index == production else None)
+        inserted = doi.record(index, production, args.evidence, args.pdf, args.fixture, md)
+        print("Recorded verified version locally" if inserted else "Already recorded; no duplicate added")
+    else:
+        rows = doi.rows(index, args.fixture)
+        print(doi.markdown(rows) if args.doi_action == "render" else f"DOI index PASS: {len(rows)} published version record(s)")
+
+
+def dispatch(root, args):
+    command = args.command
+    if command == "doi":
+        doi_dispatch(root, args)
+        return 0
+    r = Registry(root)
+    if command == "registry":
+        if args.claim:
+            output_json(r.lookup(args.claim))
+        elif args.json:
+            output_json(r.snapshot())
+        else:
+            for cid in sorted(r.index):
+                row = r.lookup(cid)
+                print(f"{cid}  {row['kind']:14}  {row['scope']}")
+        return 0
+    if command == "impact":
+        result = impact_data(r, args.claim, args.baseline)
+        if args.json:
+            output_json(result)
+        else:
+            print(f"{args.claim}: direct [{', '.join(result['direct'])}], transitive [{', '.join(result['transitive'])}]")
+            for cid, change in result.get("changes", {}).items():
+                print(f"{cid}: {change}")
+        return 0
+    if command == "verify":
+        plan = verify.review_plan(r, args.claim)
+        if args.run_reviewed is None:
+            require(args.out is None, "--out requires explicit --run-reviewed plan approval")
+            output_json({"status": "plan only", "review_sha256": plan.digest, "plan": plan.summary})
+        else:
+            require(args.out is not None and not args.out.exists(), "provide a new --out receipt path")
+            receipt = verify.write_receipt(r, args.claim, plan, args.out, args.run_reviewed,
+                                           args.by, args.provenance, args.lean_bin)
+            output_json({"receipt": str(args.out), "receipt_sha256": digest(receipt), "result": receipt["result"]})
+        return 0
+    require(all(SHA256.fullmatch(s) for s in args.accept_review), "accepted review must be a SHA-256")
+    if command == "gate":
+        report = verify.gate(r, args.claims, args.receipt, args.accept_review)
+        ready = all(row["status"] == "ready" for row in report)
+        if args.json:
+            output_json({"ready": ready, "checks": report})
+        else:
+            for row in report:
+                print(f"{row['claim']} {row['status']}: {row.get('reason', row.get('coverage', ''))}")
+            print("Paper gate READY" if ready else "Paper gate BLOCKED")
+        return 0 if ready else 1
+    require(args.topic in r.topics, "unknown topic")
+    claims = args.claim or sorted(r.topics[args.topic].claims)
+    require(claims or args.kind == "note", "paper needs at least one scoped claim")
+    require(len(set(claims)) == len(claims) and all(cid in r.topics[args.topic].claims for cid in claims),
+            "draft requires distinct claim IDs belonging to the selected topic")
+    report = verify.gate(r, claims, args.receipt, args.accept_review)
+    output, pdf, limitation = release.draft(r, args.topic, claims, report, args)
+    print(f"Local {args.kind} draft: {output}")
+    if pdf:
+        print(f"PDF: {pdf}")
+        if args.kind == "paper":
+            print("Zenodo candidate staged locally. No DOI assigned and nothing uploaded.")
+    else:
+        print(f"{limitation}. No upload package was produced.")
+    return int(args.kind == "paper" and not pdf and limitation != "TeX only requested")

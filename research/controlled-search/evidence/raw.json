@@ -1,0 +1,20 @@
+[
+  {
+    "seed": 13,
+    "matches": 7,
+    "baseline": 62,
+    "candidate": 45
+  },
+  {
+    "seed": 29,
+    "matches": 8,
+    "baseline": 62,
+    "candidate": 49
+  },
+  {
+    "seed": 53,
+    "matches": 9,
+    "baseline": 62,
+    "candidate": 46
+  }
+]

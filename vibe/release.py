@@ -1,0 +1,182 @@
+"""Create local, evidence-pinned notes and PDF-only deposit candidates."""
+
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+from research import Invalid, require, sha
+from .registry import json_text
+
+
+REPO_URL = re.compile(r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)" r"(?:\.git)?/?")
+
+
+def git(root, *args):
+    try:
+        p = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False, timeout=10)
+    except subprocess.TimeoutExpired as exc:
+        raise Invalid("Git read-back timed out") from exc
+    require(p.returncode == 0, f"git {' '.join(args)} failed: {p.stderr.strip()}")
+    return p.stdout.strip()
+
+
+def pin(root, sha_arg, receipts):
+    require(isinstance(sha_arg, str) and re.fullmatch(r"[0-9a-f]{40}", sha_arg),
+            "paper draft requires --commit with the full source commit SHA")
+    require(git(root, "rev-parse", "HEAD") == sha_arg, "paper draft must run in a checkout at --commit")
+    require(not git(root, "status", "--porcelain", "--untracked-files=all"),
+            "paper draft requires a clean checkout; keep generated output outside it")
+    for path in receipts:
+        try:
+            relative = path.resolve().relative_to(root.resolve())
+        except ValueError as exc:
+            raise Invalid("paper receipts must be tracked inside the pinned checkout") from exc
+        git(root, "ls-files", "--error-unmatch", "--", relative.as_posix())
+    origin = git(root, "remote", "get-url", "origin")
+    match = REPO_URL.fullmatch(origin)
+    require(match, "paper needs an HTTPS GitHub origin to label the fixed source and evidence")
+    return f"https://github.com/{match[1]}/{match[2]}/tree/{sha_arg}", git(root, "show", "-s", "--format=%ct", sha_arg)
+
+
+TEX = {c: v for c, v in zip(
+    "\\{}#$%&_^~",
+    (r"\textbackslash{}", r"\{", r"\}", r"\#", r"\$", r"\%", r"\&", r"\_", r"\textasciicircum{}", r"\textasciitilde{}"),
+)}
+
+
+def tex(value):
+    return "".join(TEX.get(c, c) for c in " ".join(str(value).split()))
+
+
+def results_text(result):
+    coverage = result["coverage"]
+    if coverage == "exact-witness":
+        return (f"Premises: {result['premises']}. Medians are {result['median_of_group_medians']} "
+                f"and {result['pooled_median']}. Refuted equality: {result['violated']}.")
+    if coverage == "pinned-seeded-fixture":
+        return (f"Seeds {result['seeds']}. Baseline {result['baseline']} and candidate {result['candidate']} "
+                f"character comparisons. {result['limits']} Environment: {result['environment']}.")
+    if coverage == "pinned-fixture-budget-only":
+        return (f"Comparison budget {result['maximum_comparisons']}. Candidate {result['candidate']}, "
+                f"baseline {result['baseline']}. Applies only to the upstream pinned fixture.")
+    return (f"Lean {result['toolchain']}, declaration {result['declaration']}. Checked type: "
+            f"{result['checked_type']}. Axioms used: {', '.join(result['axioms']) or 'none'}. "
+            f"Coverage: {coverage}.")
+
+
+def source_tex(registry, slug, claims, report, format_name, source):
+    question = registry.topics[slug].manifest["question"]
+    status = "LOCAL PAPER DRAFT / NOT PUBLISHED" if format_name == "paper" else "SHORT RESEARCH NOTE / NOT A PAPER"
+    report_by_id = {item["claim"]: item for item in report}
+    content = [
+        r"\documentclass[11pt]{article}",
+        r"\usepackage[margin=1in]{geometry}",
+        r"\usepackage[hidelinks]{hyperref}",
+        r"\setlength{\parindent}{0pt}",
+        r"\setlength{\parskip}{0.55em}",
+        r"\title{" + tex(question) + "}",
+        r"\author{}", r"\date{}", r"\begin{document}", r"\maketitle",
+        r"\begin{center}\small\textbf{" + tex(status) + r"}\end{center}",
+        r"\section*{Result and applicability}",
+    ]
+    if not claims:
+        content.append("No scoped claim has been recorded yet. The question is open and no evidence is asserted.")
+    for cid in claims:
+        claim = registry.lookup(cid)
+        row = report_by_id[cid]
+        content.extend([
+            r"\textbf{" + tex(cid + " / " + claim["kind"]) + r"} " + tex(claim["statement"]),
+            r"\par\textit{Scope.} " + tex(claim["scope"]),
+            r"\par\textit{Verification.} " + tex(results_text(row["result"]) if row["status"] == "ready"
+                                                  else f"Not paper-ready: {row['reason']}"),
+        ])
+    content.append(r"\section*{Evidence and replay}")
+    for cid in claims:
+        claim = registry.lookup(cid)
+        for key, item in claim["evidence"].items():
+            detail = item["path"] if item["type"] == "artifact" else f"{item['url']} ({item['version']}, {item['locator']})"
+            content.append(r"\textbf{" + tex(key) + r".} " + tex(detail))
+        content.append(r"\par Replay guide: " + tex(claim["replay"]["guide"]))
+    content.append(r"\par Fixed source and evidence: " + (r"\url{" + source + "}" if source else "not pinned in this note."))
+    if any(item["claim"] not in claims for item in report):
+        content.append(r"\section*{Supporting claims}")
+        for item in report:
+            if item["claim"] not in claims:
+                content.append(tex(f"{item['claim']}: {item['status']} / {item.get('coverage', item.get('reason', ''))}"))
+    content.extend([
+        r"\section*{Disclosures and limits}",
+        "This text was assembled by a research workflow from the scoped claim and evidence records. "
+        "Confirm human authorship, contributions, any AI assistance, rights and deposit metadata before sharing. "
+        "Independent checks cover only the reported evidence and stated scope.",
+    ])
+    for item in report:
+        if item["status"] == "ready":
+            reviewer = item["reviewer"]
+            content.append(tex(f"Review of {item['claim']}: {reviewer['id']} ({reviewer['provenance']}). "
+                               "This attribution is provenance, not a cryptographic attestation."))
+    return "\n\n".join([*content, r"\end{document}", ""])
+
+
+def compile_pdf(output, filename, compiler, epoch):
+    binary = shutil.which(compiler)
+    if binary is None:
+        return None, f"{compiler} not available; only TeX was produced"
+    env = {"PATH": str(Path(binary).parent) + os.pathsep + os.defpath, "HOME": str(output.absolute()),
+           "LANG": "C", "openout_any": "p", "openin_any": "p"}
+    if epoch:
+        env["SOURCE_DATE_EPOCH"] = epoch
+        env["FORCE_SOURCE_DATE"] = "1"
+    try:
+        p = subprocess.run([binary, "-no-shell-escape", "-interaction=nonstopmode", "-halt-on-error", filename],
+                           cwd=output, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=45, check=False)
+    except subprocess.TimeoutExpired:
+        return None, f"{compiler} timed out; only TeX was verified"
+    pdf = output / Path(filename).with_suffix(".pdf")
+    if p.returncode or not pdf.is_file() or not pdf.read_bytes().startswith(b"%PDF-"):
+        (output / "compile.txt").write_bytes(p.stdout + p.stderr)
+        return None, f"{compiler} did not produce a valid PDF; see {output / 'compile.txt'}"
+    for suffix in (".aux", ".log", ".out"):
+        output.joinpath(Path(filename).with_suffix(suffix)).unlink(missing_ok=True)
+    return pdf, None
+
+
+def draft(registry, slug, claims, report, args):
+    require(args.kind in ("note", "paper") and slug in registry.topics, f"unknown topic {slug}")
+    source = epoch = None
+    if args.kind == "paper":
+        blocked = [f"{row['claim']}: {row['reason']}" for row in report if row["status"] != "ready"]
+        require(not blocked, "paper gate blocked: " + " | ".join(blocked))
+        source, epoch = pin(registry.root, args.commit, args.receipt)
+    elif args.commit:
+        require(args.commit == git(registry.root, "rev-parse", "HEAD"), "note --commit does not match current HEAD")
+    output = args.output
+    output.mkdir(parents=True, exist_ok=False)
+    stem = args.kind
+    filename = f"{stem}.tex"
+    (output / filename).write_text(source_tex(registry, slug, claims, report, args.kind, source), encoding="utf-8")
+    (output / "readiness.json").write_text(json_text({"kind": args.kind, "source_commit": args.commit,
+                                                     "source": source, "checks": report}), encoding="utf-8")
+    pdf, limitation = compile_pdf(output, filename, args.compiler, epoch) if not args.tex_only else (None, "TeX only requested")
+    if args.kind == "paper" and pdf:
+        deposit = output / "zenodo"
+        files = deposit / "files"
+        files.mkdir(parents=True)
+        deposit_pdf = files / "paper.pdf"
+        shutil.copyfile(pdf, deposit_pdf)
+        meta = {
+            "state": "local-draft-not-published",
+            "resource_type": "publication-preprint",
+            "title": registry.topics[slug].manifest["question"],
+            "description": "\n\n".join(registry.lookup(cid)["statement"] + " Scope: " + registry.lookup(cid)["scope"]
+                                       for cid in claims),
+            "creators": [],
+            "human_review_required": ["Verify creators, contributions and AI disclosure",
+                                      "Confirm rights and access choice", "Check for an existing record or version",
+                                      "Ensure the fixed source link has the intended reader access"],
+            "fixed_source": {"commit": args.commit, "url": source},
+            "upload_files": [{"filename": "paper.pdf", "sha256": sha(deposit_pdf.read_bytes())}],
+        }
+        (deposit / "metadata.json").write_text(json_text(meta), encoding="utf-8")
+    return output, pdf, limitation

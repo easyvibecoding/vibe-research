@@ -2,6 +2,8 @@
 
 把一句研究提問變成一份可以交給別人核對的成果。第一份成果可以是反例、可重跑的小實驗、推導、文獻核對，或附上搜尋範圍的負結果。不必等到寫成論文。
 
+v0.2 把跨題依賴、獨立複核和出稿連起來。`registry`／`impact` 找出改動的影響，`verify` 產生與證據版本綁定的收據，`gate` 列出可出稿和仍阻擋的條件。Lean 只在有形式化工具鏈的題目選用。紙本與 Zenodo 草稿都留本機，不自動發表。[複核與出稿手冊](docs/review-and-release.md) · [已公開版本 DOI 索引](docs/doi-index.md)。
+
 ## 快速開始
 
 需要 Python 3.10 以上，核心不用安裝套件、不呼叫模型或外部服務。從 repo 根目錄開始。
@@ -33,6 +35,9 @@ python3 research.py replay my-topic
 | [字串比對提前停止](research/early-exit-search/README.md) | 與逐位置完整比對基準比較，在固定合成窮舉語料上少做 25% 的字元比較，匹配數不變。也保留無法節省的輸入。 |
 | [最長會議優先](research/longest-first-meetings/README.md) | Codex 新會話產生三個區間的精確反例，手算得到貪婪法選 1 場、最佳解選 2 場。 |
 | [兩格快取 FIFO 對 LRU](research/fifo-vs-lru/README.md) | Codex 新會話用 `ABACB` 找到 FIFO 未命中 3 次、LRU 4 次的精確反例，並完成機器重跑。 |
+| [固定種子的字串比對](research/controlled-search/README.md) | 三筆可重跑原始結果，基準 186 次比較，候選 140 次。這不是 wall-time 跑分。 |
+| [從 repo 接手比較預算](research/search-handoff/README.md) | 跨題接續，只依賴上游基準與本題的 155 次預算。上游改動會讓下游收據失效。 |
+| [Lean 主定理與局部引理](research/lean-add-zero/README.md) | 固定 Lean 4.26.0，區分完整定理與只驗了其中一半。 |
 
 實機計時、獨立核對和其他 Agent 的驗證狀態見 [v0.1 驗收紀錄](docs/validation.md)。
 

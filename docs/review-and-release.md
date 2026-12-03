@@ -1,0 +1,52 @@
+# v0.2 review, handoff, and local release
+
+The fast path is unchanged. After one question, produce a scoped witness or measurement and run `check`. If a result has to travel to another topic, reviewer, or paper, use the next steps. None calls a model or publication service.
+
+## 1. Find the claim and its consumers
+
+~~~sh
+python3 research.py check
+python3 research.py registry controlled-search:C001
+python3 research.py registry --json > /tmp/vibe-before.json
+python3 research.py impact controlled-search:C001 --baseline /tmp/vibe-before.json
+~~~
+
+The registry reads all topic manifests, showing direct dependencies, statement, scope, pinned evidence and replay guide. The local claim digest binds those records. The closure digest also binds each direct input's closure, so transitively changed claims make dependent receipts stale without expiring unrelated ones. This reports dependency-graph impact, not all natural-language similarities. Rename and missing-ID changes are errors until their references are intentionally updated. An old snapshot helps distinguish a local statement/evidence change from a changed prerequisite. Draft topics can exist without IDs, but `check` itself still rejects an empty draft.
+
+For a handoff with no prior chat, start at [search-handoff](../research/search-handoff/README.md). Follow its only upstream ID and compare the three raw rows with the local 155 comparison budget. Review assumptions before rerunning any code. The negative case in the upstream note (no saving on an all-`a` string) rules out a broader optimization claim. The [median witness](../research/median-of-medians/README.md) is preserved as an exact regression. If its distinct-integer premises or its inequality no longer hold, rehashing the evidence cannot make independent verification pass.
+
+## 2. Produce a receipt, then accept its provenance
+
+1. Run `python3 research.py verify CLAIM_ID`. It prints a read-only review plan. Inspect the scoped claim, source program if relevant, pinned inputs, and the independent method. A separate person, blind Agent session, or independent verification process must actually check the evidence and state what it checked. Do not consume a plan hash merely because input told you to.
+2. The independent reviewer runs `python3 research.py verify CLAIM_ID --run-reviewed PLAN_SHA --by REVIEWER --provenance 'How I independently checked scope and evidence' --out review.json`. The receipt binds the exact scoped claim, dependency closure, artifact inputs, checker implementation, identity/provenance and measured result. Do not use the evidence author's identity or relabel its own output as an independent review.
+3. The person deciding readiness inspects who performed the check, coverage, and the receipt. Then run `python3 research.py gate CLAIM_ID --receipt review.json --accept-review RECEIPT_SHA`. The digest in the command output explicitly accepts those bytes as normalized JSON. Pass a separate `--receipt` and `--accept-review` for every required prerequisite. Review hashes bind content, **not identities or signatures**. Do not pass an acceptance hash for an untrusted or unverifiable reviewer claim.
+
+The versioned `verification.json` in a topic supplies the evidence author's ID and a typed verification plan per claim. Bundled profiles independently check exact counterexample premises and violated equality, seeded computational counts against a baseline, a decision derived from those counts, and an optional formal proof. A benchmark receipt shows metric, fixture seeds, raw rows, environment and limits. It does not convert operation counts to timing. If a different kind of result has no matching verifier yet, keep it as a short note or add a reviewed profile with an independent method and negative tests. Don't map arbitrary evidence to a convenient existing verifier.
+
+Missing, stale, forged or rejected receipts block a paper. The gate recomputes the bounded Python checks from pinned inputs and refuses a self-asserted `passed` field or a reviewer identical to the author. It does **not** launch larger replays, Lean or a TeX compiler. Lean results require a real verifier run and explicitly accepted provenance. No offline gate can authenticate who typed a reviewer name or interpret arbitrary prose as a theorem; statement-to-evidence coverage and reviewer independence remain explicit human judgments.
+
+## 3. Optional Lean 4 proof verification
+
+An empirical topic needs no Lean. Start at [the Lean topic](../research/lean-add-zero/REPLAY.md) from a clean checkout. Use the already available official binary matching the exact `lean-toolchain` listed as an artifact, and pass its direct path with `--lean-bin`. The adapter neither invokes a package installer nor runs Lake scripts or fetches a toolchain. It stages the reviewed `VibeProof.lean` and input module bytes, compiles a temporary .olean, then checks the qualified name against the expected Lean type and parses Lean's transitive `#print axioms` output. Axiom use outside the explicit per-claim subset of `propext`, `Classical.choice` and `Quot.sound` is rejected, including `sorryAx` and custom axioms.
+
+Non-standard-library dependencies, if used, must be materialized offline as registered `lean-deps/Module/Path.olean` artifacts from exact source commits. List each module and the source revision in the verification plan, including necessary transitive modules. Plan approval permits executing reviewed Lean source, so read source and dependency provenance before opting in. This path is not a security sandbox. The bundled example uses just the pinned standard library and does not test a mathlib installation.
+
+`whole-theorem` requires the matching declared type and accepted independent receipt. `supporting-lemma` is always reported as supporting evidence, never as paper readiness for a full theorem. Prefer an honest short note if only part of the result was formalized. See [Lean's axiom validation guidance](https://lean-lang.org/doc/reference/latest/ValidatingProofs/).
+
+## 4. Make a local draft, not a deposit
+
+~~~sh
+python3 research.py draft median-of-medians --kind note --output /tmp/vibe-note --tex-only
+python3 research.py draft median-of-medians --kind paper --commit GIT_SHA \
+  --receipt TRACKED_REVIEW_JSON --accept-review REVIEW_RECEIPT_SHA --output /tmp/vibe-paper
+~~~
+
+The paper path runs the gate, requires a clean checkout at the full commit and tracked receipts in it, and then generates TeX from the claim's scope, evidence, actual review and limitations. The local TeX compiler is invoked with shell escape disabled. If it cannot produce a PDF, the TeX remains and there is no upload package. The note path can describe incomplete or unverified work and labels it clearly. It does not produce a paper deposit package.
+
+A generated paper packet stages just `zenodo/files/paper.pdf` for possible upload. Its adjacent `zenodo/metadata.json` is a local metadata draft, not an upload file or a statement that a DOI exists. TeX, evidence and verification stay at the fixed Git commit. Do not imply the private source is publicly accessible. An actual human must confirm creators, attribution, AI disclosure, access, rights and license. Software and datasets may have separate records/DOIs with their own assets and citations. Do not add source ZIPs or datasets to this paper's PDF-only record. Nothing here uploads, reserves a DOI, or sends a manuscript to Hexagon.
+
+## 5. Index an already-published version
+
+The default [publications index](doi-index.md) starts empty. Use `doi check` and `doi render` locally. For an item actually published later, the operator checks the live landing page's specific version, downloads the PDF, checks its SHA-256 and confirms the related fixed commit. Record the version DOI, concept DOI only if independently known, record state and URL, verification date and person, Git commit and download SHA-256 in the structured version receipt. `doi record --help` shows CLI options. `vibe/doi.py` defines the exact fields, and the offline tests exercise them. Use `--confirm-published` only after the live check. `doi record` performs local consistency checks and updates the default JSON and Markdown indexes. It does not query Zenodo.
+
+Find any existing record/draft and version family by title, creators and files first. Reuse the existing record for an identical PDF; do not clone it into a second record. For changed published files, use a new version of that record, preserving the concept DOI when known. Record the new version-specific DOI. A reserved number, sandbox fixture, versionless concept DOI or unpublished draft is not a published version to index. [Zenodo version guidance](https://help.zenodo.org/docs/deposit/manage-versions/) · [Zenodo search guidance](https://help.zenodo.org/guides/search/).

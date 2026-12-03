@@ -26,6 +26,7 @@ class ResearchCLI(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         shutil.copyfile(ROOT / "research.py", self.root / "research.py")
+        shutil.copytree(ROOT / "vibe", self.root / "vibe", ignore=shutil.ignore_patterns("__pycache__"))
         for slug in RECIPES:
             shutil.copytree(ROOT / "research" / slug, self.root / "research" / slug)
 

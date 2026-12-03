@@ -1,0 +1,18 @@
+{
+  "pattern": "aa",
+  "length": 32,
+  "cases": [
+    {
+      "seed": 13,
+      "text": "abbbaaaababaaabbaaabbbbbbbababba"
+    },
+    {
+      "seed": 29,
+      "text": "bababaabaaaabababaaaabbababaabbb"
+    },
+    {
+      "seed": 53,
+      "text": "bbabbbbbbaabbabaaaaabbabbaaabaaa"
+    }
+  ]
+}

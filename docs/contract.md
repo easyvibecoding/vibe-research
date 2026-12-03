@@ -62,3 +62,7 @@ Use `"replay": null` for a human check or an external toolchain. For a small Pyt
 3. The approved replay stages exactly the checked Python program and declared input bytes in a temporary directory, runs a fixed Python command without a shell or inherited process environment, and requires exit 0, empty stderr and byte-for-byte stdout. It times out after 30 seconds. A changed recipe, program, input or expected output needs a new review. The digest binds content, not trust or scientific correctness. Python is **not** contained by the staging directory. Use separate containment if you choose to inspect or run untrusted code. This CLI does not provide a sandbox.
 
 `check` tests the structure and local evidence hashes, not the argument. `replay` confirms a recorded output, not that the experiment was well designed. A manual audit of premises, independence, measurements, and generalization is still needed. Keep replay instructions usable from a clean checkout and never edit a baseline or recorded output just to make a new run pass.
+
+## Hand off, verify, or draft
+
+Use [the v0.2 review and release procedure](review-and-release.md) for exact registry lookup, change impact, independent receipts, optional Lean and local drafting. The v1 topic schema and fast commands still work as before. When handing off, link the claim, raw evidence and replay notes first. A new reader should not need this conversation.

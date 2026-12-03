@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "topic": "search-handoff",
+  "question": "Which method meets the local comparison budget on the pinned inputs?",
+  "artifacts": {
+    "budget": {
+      "path": "evidence/policy.json",
+      "sha256": "cfa4065bbdef14ca10e2bef616610e86ef638677a202ed9e9be213ac16582929"
+    }
+  },
+  "sources": {},
+  "claims": [
+    {
+      "id": "search-handoff:C001",
+      "kind": "observation",
+      "statement": "On the pinned benchmark inputs, only prefix-break meets the budget of 155 character comparisons.",
+      "scope": "Uses controlled-search:C001 and one local operation-count budget. No conclusion about wall time or any other input.",
+      "depends_on": [
+        "controlled-search:C001"
+      ],
+      "evidence": [
+        "budget"
+      ]
+    }
+  ],
+  "replay": null
+}

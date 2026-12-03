@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "topic": "controlled-search",
+  "question": "On three pinned strings, what does prefix-break save against full comparison?",
+  "artifacts": {
+    "program": {
+      "path": "reproduce.py",
+      "sha256": "505d19cde76aa77aec93b1efa73dbe4f1ba9590bdd9cc898ec6859b383ad22f4"
+    },
+    "fixture": {
+      "path": "evidence/fixture.json",
+      "sha256": "d0f83f61e8d94e6c85453f568503b21601f5018947e9a857a99043f4afd6316a"
+    },
+    "raw": {
+      "path": "evidence/raw.json",
+      "sha256": "6ed0d2a1e2179a12115c7537bda8999d12cf8bdc2c31be59e42278605207c01d"
+    },
+    "protocol": {
+      "path": "evidence/protocol.json",
+      "sha256": "7fbe55c7833a3d1753015cbfe2d9e42d687d4eb2092a65fe50af192bc12c2fba"
+    }
+  },
+  "sources": {},
+  "claims": [
+    {
+      "id": "controlled-search:C001",
+      "kind": "observation",
+      "statement": "Both methods agree on each pinned match count. Prefix-break uses 140 character comparisons against 186 for the full-window baseline.",
+      "scope": "Three synthetic length-32 binary inputs, seeds 13, 29 and 53, and fixed pattern aa. Character comparisons only, no timing or transfer claim.",
+      "depends_on": [],
+      "evidence": [
+        "program",
+        "fixture",
+        "raw",
+        "protocol"
+      ]
+    }
+  ],
+  "replay": {
+    "entry": "program",
+    "expected": "raw",
+    "inputs": [
+      "fixture"
+    ]
+  }
+}
