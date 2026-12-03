@@ -245,7 +245,7 @@ def check_topics(root, selected, allow_drafts=False):
     return {slug: get(slug) for slug in slugs}, len(finished)
 
 
-def scaffold(root, slug, question):
+def scaffold(root, slug, question, ui):
     require(slug_ok(slug), "slug must be at most 64 lowercase letters, digits, or hyphen-separated words")
     question_ok(question)
     base = root / "research"
@@ -271,27 +271,34 @@ def scaffold(root, slug, question):
         "REPLAY.md": (
             "# Replay\n\nDraft. Record prerequisites, fixed inputs, steps, expected result, "
             "and which claim IDs the run does and does not cover.\n\n"
-        f"Inspect the machine replay plan with `python3 research.py replay {slug}` "
+            f"Inspect the machine replay plan with `python3 research.py replay {slug}` "
             "from the repository root after registering a replay recipe.\n"
         ),
     }
     for name, content in files.items():
         with (topic_dir / name).open("x", encoding="utf-8", newline="\n") as out:
             out.write(content)
-    print(f"Scaffolded research/{slug} (draft)")
+    print(ui.text("scaffold", slug=slug))
 
 
-def replay(root, slug, review_sha):
+def replay(root, slug, review_sha, ui, as_json=False):
     topics, _ = check_topics(root, slug)
     plan = topics[slug].replay
     require(plan is not None, f"no machine replay for {slug}; see research/{slug}/REPLAY.md")
     if review_sha is None:
-        print(f"Replay plan for {slug} (nothing executed)")
+        if as_json:
+            def details(item):
+                return {"path": item.path, "sha256": item.digest}
+            print(json.dumps({"status": "plan-only", "topic": slug, "entry": details(plan.entry),
+                              "inputs": [details(item) for item in plan.inputs],
+                              "expected_stdout": details(plan.expected), "review_sha256": plan.digest}, indent=2))
+            return
+        print(ui.text("replay_plan", slug=slug))
         print(f"  Python -I -S -B {plan.entry.path}  sha256={plan.entry.digest}")
         for item in plan.inputs:
-            print(f"  input {item.path}  sha256={item.digest}")
-        print(f"  exact stdout {plan.expected.path}  sha256={plan.expected.digest}")
-        print(f"  review SHA-256: {plan.digest}")
+            print(f"  {ui.text('input')} {item.path}  sha256={item.digest}")
+        print(f"  {ui.text('expected')} {plan.expected.path}  sha256={plan.expected.digest}")
+        print(f"  {ui.text('review_hash')}: {plan.digest}")
         return
     require(SHA256.fullmatch(review_sha) and hmac.compare_digest(review_sha, plan.digest),
             "review SHA-256 does not match the current plan; inspect the files and re-run plan mode")
@@ -312,41 +319,64 @@ def replay(root, slug, review_sha):
     require(not result.stderr, f"{slug}: unexpected stderr: {result.stderr[:500]!r}")
     require(result.stdout == plan.expected.data,
             f"{slug}: stdout mismatch (expected {plan.expected.digest}, got {sha(result.stdout)})")
-    print(f"Replay PASS {slug}: {len(result.stdout)} stdout bytes match {plan.expected.path}")
+    if as_json:
+        print(json.dumps({"status": "pass", "topic": slug, "stdout_bytes": len(result.stdout),
+                          "stdout_sha256": plan.expected.digest}, indent=2))
+    else:
+        print(ui.text("replay_pass", slug=slug, size=len(result.stdout), path=plan.expected.path))
 
 
 def main():
+    from vibe import VERSION
     from vibe.cli import add_commands, dispatch
+    from vibe.i18n import choose, environment_record
 
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", action="version", version="vibe-research 0.2.0")
+    probe = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    probe.add_argument("--lang")
+    ui = choose(probe.parse_known_args()[0].lang)
+    parser = argparse.ArgumentParser(description=ui.text("app"), allow_abbrev=False)
+    parser.add_argument("--version", action="version", version=f"vibe-research {VERSION}")
+    parser.add_argument("--lang", metavar="LOCALE", help=ui.text("lang"))
     commands = parser.add_subparsers(dest="command", required=True)
-    start = commands.add_parser("scaffold", help="create a new topic from a one-line question")
+    lang = commands.add_parser("locale", help=ui.text("locale"))
+    lang.add_argument("--json", action="store_true")
+    commands.add_parser("environment", help=ui.text("environment"))
+    start = commands.add_parser("scaffold", help=ui.text("scaffold_help"))
     start.add_argument("slug")
     start.add_argument("question")
-    check = commands.add_parser("check", help="check contract, hashes, and direct dependencies")
+    check = commands.add_parser("check", help=ui.text("check_help"))
     check.add_argument("slug", nargs="?")
-    run = commands.add_parser("replay", help="show the replay plan or run explicitly reviewed Python")
+    check.add_argument("--json", action="store_true")
+    run = commands.add_parser("replay", help=ui.text("replay_help"))
     run.add_argument("slug")
-    run.add_argument("--run-reviewed", metavar="SHA256", help="execute the exact plan you reviewed")
-    add_commands(commands)
+    run.add_argument("--run-reviewed", metavar="SHA256", help=ui.text("run_reviewed"))
+    run.add_argument("--json", action="store_true")
+    add_commands(commands, ui)
     args = parser.parse_args()
     try:
-        if args.command == "scaffold":
-            scaffold(ROOT, args.slug, args.question)
+        if args.command == "locale":
+            print(json.dumps({"language": ui.language, "source": ui.source}) if args.json
+                  else ui.text("language", language=ui.language))
+        elif args.command == "environment":
+            print(json.dumps(environment_record(), indent=2))
+        elif args.command == "scaffold":
+            scaffold(ROOT, args.slug, args.question, ui)
         elif args.command == "check":
             topics, reachable = check_topics(ROOT, args.slug)
             claims = [row for topic in topics.values() for row in topic.claims.values()]
             supported = sum(bool(row["evidence"]) for row in claims)
-            print(f"Check PASS: {len(topics)} topic(s), {len(claims)} claim(s) "
-                  f"with {supported} citing evidence, {reachable} reachable claim ID(s) checked "
-                  "(structure and integrity only)")
+            if args.json:
+                print(json.dumps({"status": "pass", "scope": "structure-and-integrity-only",
+                                  "topics": len(topics), "claims": len(claims), "citing_evidence": supported,
+                                  "reachable_claims": reachable}, indent=2))
+            else:
+                print(ui.text("check", topics=len(topics), claims=len(claims), cited=supported, reachable=reachable))
         elif args.command == "replay":
-            replay(ROOT, args.slug, args.run_reviewed)
+            replay(ROOT, args.slug, args.run_reviewed, ui, args.json)
         else:
-            return dispatch(ROOT, args)
+            return dispatch(ROOT, args, ui)
     except (ValueError, OSError, RecursionError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        print(ui.text("error", detail=exc), file=sys.stderr)
         return 1
     return 0
 

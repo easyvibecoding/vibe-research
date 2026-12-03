@@ -17,26 +17,26 @@ def approval_options(parser):
                         help="accept the exact receipt after checking verifier provenance and statement coverage")
 
 
-def add_commands(commands):
-    registry = commands.add_parser("registry", help="lookup all claims or one exact claim ID")
+def add_commands(commands, ui):
+    registry = commands.add_parser("registry", help=ui.text("registry_help"))
     registry.add_argument("claim", nargs="?")
     registry.add_argument("--json", action="store_true", help="emit a snapshot suitable for impact --baseline")
-    impact = commands.add_parser("impact", help="find downstream claim IDs and optionally compare a saved snapshot")
+    impact = commands.add_parser("impact", help=ui.text("impact_help"))
     impact.add_argument("claim")
     impact.add_argument("--baseline", type=Path, help="earlier registry --json snapshot")
     impact.add_argument("--json", action="store_true")
-    verify_cmd = commands.add_parser("verify", help="inspect or execute one typed independent verification")
+    verify_cmd = commands.add_parser("verify", help=ui.text("verify_help"))
     verify_cmd.add_argument("claim")
     verify_cmd.add_argument("--run-reviewed", metavar="PLAN_SHA256")
     verify_cmd.add_argument("--by", help="identity of the independent reviewer or process")
     verify_cmd.add_argument("--provenance", help="how review was performed and kept independent")
     verify_cmd.add_argument("--out", type=Path, help="new receipt path, will not overwrite")
     verify_cmd.add_argument("--lean-bin", help="direct path to the already available pinned Lean binary")
-    gate = commands.add_parser("gate", help="report blockers and readiness without launching an external tool")
+    gate = commands.add_parser("gate", help=ui.text("gate_help"))
     gate.add_argument("claims", nargs="+")
     gate.add_argument("--json", action="store_true")
     approval_options(gate)
-    draft = commands.add_parser("draft", help="prepare a local short note or gated paper")
+    draft = commands.add_parser("draft", help=ui.text("draft_help"))
     draft.add_argument("topic")
     draft.add_argument("--claim", action="append", default=[], help="select a claim in this topic")
     draft.add_argument("--kind", choices=("note", "paper"), required=True)
@@ -47,7 +47,7 @@ def add_commands(commands):
     draft.add_argument("--supplement-pdf", action="append", default=[], type=Path,
                        help="additional reviewed PDF tracked in the fixed paper commit")
     approval_options(draft)
-    doi_parser = commands.add_parser("doi", help="manage an offline index of verified published versions")
+    doi_parser = commands.add_parser("doi", help=ui.text("doi_help"))
     actions = doi_parser.add_subparsers(dest="doi_action", required=True)
     manifest = actions.add_parser("manifest", help="hash every file in one local intended upload directory")
     manifest.add_argument("--kind", choices=doi.KINDS, required=True)
@@ -93,7 +93,7 @@ def impact_data(registry, cid, baseline):
     return result
 
 
-def doi_dispatch(root, args):
+def doi_dispatch(root, args, ui):
     if args.doi_action == "manifest":
         output_json({"kind": args.kind, "files": doi.files_on_disk(args.files_dir, args.kind)})
         return
@@ -107,16 +107,16 @@ def doi_dispatch(root, args):
         require(args.confirm_published, "record only after verifying the live published record and its PDF")
         md = args.markdown or (production.with_suffix(".md") if index == production else None)
         inserted = doi.record(index, production, args.evidence, args.files_dir, args.fixture, md)
-        print("Recorded verified version locally" if inserted else "Already recorded; no duplicate added")
+        print(ui.text("doi_added" if inserted else "doi_duplicate"))
     else:
         rows = doi.rows(index, args.fixture)
-        print(doi.markdown(rows) if args.doi_action == "render" else f"DOI index PASS: {len(rows)} published version record(s)")
+        print(doi.markdown(rows) if args.doi_action == "render" else ui.text("doi_pass", count=len(rows)))
 
 
-def dispatch(root, args):
+def dispatch(root, args, ui):
     command = args.command
     if command == "doi":
-        doi_dispatch(root, args)
+        doi_dispatch(root, args, ui)
         return 0
     r = Registry(root)
     if command == "registry":
@@ -157,8 +157,8 @@ def dispatch(root, args):
             output_json({"ready": ready, "checks": report})
         else:
             for row in report:
-                print(f"{row['claim']} {row['status']}: {row.get('reason', row.get('coverage', ''))}")
-            print("Paper gate READY" if ready else "Paper gate BLOCKED")
+                print(f"{row['claim']} {ui.text(row['status'])}: {row.get('reason', row.get('coverage', ''))}")
+            print(ui.text("gate_ready" if ready else "gate_blocked"))
         return 0 if ready else 1
     require(args.topic in r.topics, "unknown topic")
     claims = args.claim or sorted(r.topics[args.topic].claims)
@@ -167,11 +167,11 @@ def dispatch(root, args):
             "draft requires distinct claim IDs belonging to the selected topic")
     report = verify.gate(r, claims, args.receipt, args.accept_review)
     output, pdf, limitation = release.draft(r, args.topic, claims, report, args)
-    print(f"Local {args.kind} draft: {output}")
+    print(ui.text("draft_" + args.kind, output=output))
     if pdf:
         print(f"PDF: {pdf}")
         if args.kind == "paper":
-            print("Zenodo candidate staged locally. No DOI assigned and nothing uploaded.")
+            print(ui.text("draft_package"))
     else:
-        print(f"{limitation}. No upload package was produced.")
+        print(ui.text("draft_no_package", detail=limitation))
     return int(args.kind == "paper" and not pdf and limitation != "TeX only requested")
