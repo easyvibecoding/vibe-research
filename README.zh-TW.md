@@ -17,7 +17,7 @@ python3 research.py --lang zh-TW check fifo-vs-lru
 python3 research.py --lang zh-TW replay fifo-vs-lru
 ~~~
 
-核心只需 Python 3.10 以上。`check` 只檢查格式、雜湊與依賴，不等於驗證結論。`replay` 預設只列出計畫。審閱程式、輸入與預期輸出後，再使用[反例重跑頁](research/fifo-vs-lru/REPLAY.md)上的明確執行指令。
+核心只需 Python 3.10 以上。`check` 只檢查格式、雜湊與依賴，不等於驗證結論。`replay` 預設只列出計畫。要執行既有的 Python 反例，須信任來源並使用[反例重跑頁](research/fifo-vs-lru/REPLAY.md)的明確主機執行指令。想試不執行題目程式的路徑，跑 `python3 research.py --lang zh-TW replay fifo-lru-shortest --safe`。[受限資料與主機執行的差異](docs/runners.md)
 
 開始自己的題目，可用 `python3 research.py --lang zh-TW scaffold my-topic "什麼證據會讓我改變看法？"`。不需套件、模型帳號或 API key。Agent 或人都使用[同一份工作契約](AGENTS.md)。
 

@@ -73,7 +73,7 @@ class ResearchCLI(unittest.TestCase):
         for slug, digest in RECIPES.items():
             with self.subTest(slug=slug):
                 self.cli("replay", slug, contains=f"review SHA-256: {digest}")
-                self.cli("replay", slug, "--run-reviewed", digest, contains="Replay PASS")
+                self.cli("replay", slug, "--trusted-host", "--run-reviewed", digest, contains="Replay PASS")
 
     def test_check_and_plan_never_run_a_program(self):
         sentinel = self.root / "test-marker"
@@ -82,10 +82,12 @@ class ResearchCLI(unittest.TestCase):
         self.pin(MEDIAN, "output", b"checked\n")
         self.cli("check", MEDIAN)
         plan = self.cli("replay", MEDIAN, contains="nothing executed")
-        self.cli("replay", MEDIAN, "--run-reviewed", RECIPES[MEDIAN], code=1, contains="does not match")
-        self.assertFalse(sentinel.exists())
+        self.cli("replay", MEDIAN, "--trusted-host", "--run-reviewed", RECIPES[MEDIAN], code=1, contains="does not match")
         accepted = re.search(r"review SHA-256: ([a-f0-9]{64})", plan)[1]
-        self.cli("replay", MEDIAN, "--run-reviewed", accepted, contains="Replay PASS")
+        self.cli("replay", MEDIAN, "--run-reviewed", accepted, code=1, contains="--trusted-host")
+        self.cli("replay", MEDIAN, "--safe", code=1, contains="--trusted-host")
+        self.assertFalse(sentinel.exists())
+        self.cli("replay", MEDIAN, "--trusted-host", "--run-reviewed", accepted, contains="Replay PASS")
         self.assertTrue(sentinel.is_file())
 
     def test_tampered_evidence_and_changed_expected_output(self):
@@ -93,10 +95,10 @@ class ResearchCLI(unittest.TestCase):
         path.write_bytes(b"changed\n")
         self.cli("check", MEDIAN, code=1, contains="SHA-256 mismatch")
         self.pin(MEDIAN, "output", b"changed\n")
-        self.cli("replay", MEDIAN, "--run-reviewed", RECIPES[MEDIAN], code=1, contains="does not match")
+        self.cli("replay", MEDIAN, "--trusted-host", "--run-reviewed", RECIPES[MEDIAN], code=1, contains="does not match")
         plan = self.cli("replay", MEDIAN)
         digest = re.search(r"review SHA-256: ([a-f0-9]{64})", plan)[1]
-        self.cli("replay", MEDIAN, "--run-reviewed", digest, code=1, contains="stdout mismatch")
+        self.cli("replay", MEDIAN, "--trusted-host", "--run-reviewed", digest, code=1, contains="stdout mismatch")
 
     def test_invalid_or_symlink_paths_rejected(self):
         data = self.read(MEDIAN)

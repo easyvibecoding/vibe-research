@@ -17,7 +17,7 @@ python3 research.py --lang es check fifo-vs-lru
 python3 research.py --lang es replay fifo-vs-lru
 ~~~
 
-El núcleo solo necesita Python 3.10 o posterior. `check` comprueba la estructura, las huellas y las dependencias, no la validez de la conclusión. `replay` muestra el plan sin ejecutarlo. Después de revisar el código, los datos y la salida esperada, sigue [las instrucciones de reproducción aprobada](research/fifo-vs-lru/REPLAY.md).
+El núcleo solo necesita Python 3.10 o posterior. `check` comprueba la estructura, las huellas y las dependencias, no la validez de la conclusión. `replay` muestra el plan sin ejecutarlo. Para código de confianza, sigue [las instrucciones del ejemplo Python](research/fifo-vs-lru/REPLAY.md). O prueba la comprobación de datos que no ejecuta el código del tema: `python3 research.py --lang es replay fifo-lru-shortest --safe`. [Límites de los ejecutores](docs/runners.md).
 
 Crea un tema con `python3 research.py --lang es scaffold mi-tema "¿Qué evidencia cambiaría mi conclusión?"`. Tanto las personas como los agentes siguen [el mismo contrato](AGENTS.md). No se necesita una cuenta de IA ni una clave de API para usar la CLI.
 

@@ -1,5 +1,7 @@
 # v0.3.0 verification
 
+This is the historical record of the [v0.3.0 checkout](https://github.com/easyvibecoding/vibe-research/tree/3ef2d54fa36503e2aee55e5d4cabd37929696a9a). Its receipts apply there, not to a changed verifier on main.
+
 ## Test matrix
 
 | Path | Evidence |

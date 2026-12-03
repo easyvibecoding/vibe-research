@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "author": "framework-demo-author",
+  "claims": {
+    "fifo-lru-shortest:C001": {
+      "profile": "paging-shortest-finite",
+      "request": "request",
+      "expected": "expected"
+    },
+    "fifo-lru-shortest:C003": {
+      "profile": "lean4",
+      "proof": "program",
+      "toolchain": "toolchain",
+      "declaration": "PagingOne.empty_agree",
+      "expected_type": "∀ word : List Nat, PagingOne.misses PagingOne.fifoStep none word = PagingOne.misses PagingOne.lruStep none word",
+      "coverage": "whole-theorem",
+      "approved_axioms": [],
+      "dependencies": {}
+    }
+  }
+}

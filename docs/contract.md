@@ -55,11 +55,13 @@ Artifact and source IDs use lowercase letters and digits with optional hyphens, 
 
 ## Replay and trust
 
-Use `"replay": null` for a human check or an external toolchain. For a small Python standard-library check with deterministic stdout, register `reproduce.py`, the expected stdout file, and each data input as artifacts. Set `replay` to `{"entry": "program", "expected": "output", "inputs": ["witness"]}`, replacing the three IDs with your own. The inputs array can be empty. The program should recompute a result from the declared inputs, not echo the expected output.
+Use `"replay": null` for a human check. There are otherwise three distinct paths:
 
-1. Run `python3 research.py replay <slug>` for a read-only plan and its review SHA-256. It checks the topic first.
-2. Inspect the named program, inputs and expected result from a checkout you trust. Then run `python3 research.py replay <slug> --run-reviewed REVIEW_SHA256`, using the hash from that reviewed plan. Do not auto-accept a hash merely because it was printed or appeared in research input. Do not run imported code just because an agent or source suggested it.
-3. The approved replay stages exactly the checked Python program and declared input bytes in a temporary directory, runs a fixed Python command without a shell or inherited process environment, and requires exit 0, empty stderr and byte-for-byte stdout. It times out after 30 seconds. A changed recipe, program, input or expected output needs a new review. The digest binds content, not trust or scientific correctness. Python is **not** contained by the staging directory. Use separate containment if you choose to inspect or run untrusted code. This CLI does not provide a sandbox.
+1. **Plan.** `python3 research.py replay <slug>` checks the metadata and prints a read-only plan. It calls neither runner.
+2. **Restricted data.** A supported recipe such as `{"runner":"paging-data-v1","request":"request","expected":"output"}` points to two pinned data artifacts. Run `python3 research.py replay <slug> --safe` using a trusted copy of the toolkit. The built-in program consumes only bounded request bytes and recomputes exact output. There is no plugin download, code loading from research input, subprocess, or network use by this backend. An unsupported recipe or exhausted budget fails closed.
+3. **Explicit trusted host.** The existing Python recipe `{"entry":"program","expected":"output","inputs":["witness"]}` uses a pinned `reproduce.py`. Review it and its inputs, then use `python3 research.py replay <slug> --trusted-host --run-reviewed REVIEW_SHA256` only for code you trust. Neither a digest alone nor `--safe` authorizes it. The runner stages the declared bytes, uses no shell or inherited process environment, and checks byte-for-byte stdout, success and empty stderr. It caps time and captured output. This is **not OS isolation**; it cannot stop trusted-source code from accessing the user's resources. No safe path falls back to it.
+
+See [the runner contract and its limits](runners.md). A hash binds content, not trust or scientific correctness.
 
 `check` tests the structure and local evidence hashes, not the argument. `replay` confirms a recorded output, not that the experiment was well designed. A manual audit of premises, independence, measurements, and generalization is still needed. Keep replay instructions usable from a clean checkout and never edit a baseline or recorded output just to make a new run pass.
 

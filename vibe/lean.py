@@ -4,10 +4,10 @@ import os
 from pathlib import Path
 import re
 import shutil
-import subprocess
 import tempfile
 
 from research import Invalid, nonblank, require, shape
+from .runners import capture_host
 
 
 TOOLCHAIN = re.compile(r"leanprover/lean4:v(4\.\d+\.\d+)")
@@ -53,12 +53,12 @@ def validate(registry, cid, plan):
 
 def invoke(binary, args, work, env):
     try:
-        result = subprocess.run([binary, *args], cwd=work, env=env, stdin=subprocess.DEVNULL,
-                                capture_output=True, text=True, encoding="utf-8", timeout=90, check=False)
-    except subprocess.TimeoutExpired as exc:
-        raise Invalid("Lean audit timed out after 90 seconds") from exc
-    require(result.returncode == 0, f"Lean {' '.join(args)} failed:\n{(result.stdout + result.stderr)[-2400:]}")
-    return result.stdout + result.stderr
+        result = capture_host([binary, *args], work, env, seconds=90)
+    except (ValueError, OSError) as exc:
+        raise Invalid(f"Lean audit failed: {exc}") from exc
+    output = (result.stdout + result.stderr).decode("utf-8", errors="replace")
+    require(result.returncode == 0, f"Lean {' '.join(args)} failed:\n{output[-2400:]}")
+    return output
 
 
 def run(registry, cid, plan, executable=None):

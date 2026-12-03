@@ -10,16 +10,17 @@
 
 ## Run your first result
 
-Can an empty two-entry FIFO cache ever miss **less** than an empty two-entry LRU cache? The request sequence **ABACB** yields 3 FIFO misses and 4 LRU misses. That refutes a universal comparison on the stated domain. It does not claim FIFO is generally better. [Inspect the witness and its scope.](research/fifo-vs-lru/README.md)
+Can an empty FIFO cache ever miss **less** than an empty LRU cache of the same size? At capacity two, **ABACB** yields 3 FIFO misses and 4 LRU misses. At capacity three, the shortest witness is no longer unique: both **ABACDB** and **ABCADB** work. [Inspect the finite search and the general proof.](research/fifo-lru-shortest/README.md)
 
 ~~~sh
 git clone https://github.com/easyvibecoding/vibe-research.git
 cd vibe-research
-python3 research.py check fifo-vs-lru
-python3 research.py replay fifo-vs-lru
+python3 research.py check fifo-lru-shortest
+python3 research.py replay fifo-lru-shortest
+python3 research.py replay fifo-lru-shortest --safe
 ~~~
 
-Expected: `Check PASS` and a **read-only** replay plan. For the exact witness result, [read the script, input and expected output, then follow the reviewed replay command](research/fifo-vs-lru/REPLAY.md). The replay does not run code unless you explicitly pass the reviewed plan digest. It is not a security sandbox.
+The first two commands only read the metadata and pinned files. The third recomputes the finite result using a built-in **data-only** backend, not a program from the topic. A missing or unsupported backend fails closed. Python and Lean source need distinct, explicit trusted-host authorization; that mode is not a sandbox. [Runner boundaries](docs/runners.md).
 
 Start your own topic with `python3 research.py scaffold my-topic "What result would change my mind?"`. No install step, model account, API key, or network access is needed for the core after cloning.
 
@@ -29,7 +30,7 @@ Start your own topic with `python3 research.py scaffold my-topic "What result wo
 
 1. **Scope.** Write a falsifiable claim and make its assumptions visible.
 2. **Pin.** Keep the inputs, output, direct dependencies, and limits with the claim ID. Use `registry` for exact lookup and `impact` to see which receipts go stale after a change.
-3. **Review.** `check` validates structure and integrity, a reviewed `replay` compares outputs, and an independent `verify` receipt records what someone actually checked. These are different kinds of evidence.
+3. **Review.** `check` validates structure and integrity, `replay` compares outputs using the selected runner, and an independent `verify` receipt records what someone actually checked. These are different kinds of evidence.
 4. **Draft locally.** `gate` requires fresh accepted receipts. Optional Lean verifies the explicitly stated proposition and axiom policy, not the surrounding prose. A supporting lemma does not clear a whole theorem. Nothing automatically publishes to Zenodo, Hexagon, or anywhere else.
 
 | Result | What you can check |

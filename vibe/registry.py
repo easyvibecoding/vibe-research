@@ -57,9 +57,15 @@ class Registry:
                 else:
                     evidence[key] = {"type": "source", **topic.manifest["sources"][key]}
             plan = topic.manifest["replay"]
-            executed = plan and set(row["evidence"]).intersection([plan["entry"], plan["expected"], *plan["inputs"]])
+            if plan and "runner" in plan:
+                replay_artifacts = [plan["request"], plan["expected"]]
+            else:
+                replay_artifacts = [plan["entry"], plan["expected"], *plan["inputs"]] if plan else []
+            executed = set(row["evidence"]).intersection(replay_artifacts)
             replay = {"guide": f"research/{slug}/REPLAY.md",
                       "review_sha256": topic.replay.digest if executed else None}
+            if plan and "runner" in plan:
+                replay["runner"] = plan["runner"]
             facts = {
                 "id": cid, "kind": row["kind"], "statement": row["statement"], "scope": row["scope"],
                 "depends_on": sorted(row["depends_on"]), "evidence": evidence, "replay": replay,

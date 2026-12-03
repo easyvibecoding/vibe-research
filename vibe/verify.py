@@ -6,7 +6,7 @@ from pathlib import Path
 import random
 
 from research import Invalid, claim_id_ok, nonblank, require, shape, sha
-from . import lean
+from . import lean, paging, paging_review, runners
 from .registry import digest, json_text, read_json
 
 
@@ -62,6 +62,13 @@ def review_plan(registry, cid, stack=()):
         require(dependency.spec["profile"] == "controlled-prefix-benchmark", f"{cid}: wrong benchmark profile")
         upstream = dependency.digest
         needed = [spec["policy"]]
+    elif profile == "paging-shortest-finite":
+        shape(spec, "profile request expected", cid)
+        require(row["kind"] == "observation", f"{cid}: paging profile is finite observation only")
+        require(registry.topic(cid).manifest["replay"] ==
+                {"runner": runners.PAGING, "request": spec["request"], "expected": spec["expected"]},
+                f"{cid}: verification and restricted replay must cite the same request and expected result")
+        needed = [spec["request"], spec["expected"]]
     elif profile == "lean4":
         needed = sorted(lean.validate(registry, cid, spec))
     else:
@@ -74,7 +81,9 @@ def review_plan(registry, cid, stack=()):
     runner = Path(__file__)
     modules = [runner, runner.with_name("registry.py"), registry.root / "research.py"]
     if profile == "lean4":
-        modules.append(Path(lean.__file__))
+        modules.extend([Path(lean.__file__), Path(runners.__file__)])
+    elif profile == "paging-shortest-finite":
+        modules.extend([Path(paging.__file__), Path(paging_review.__file__), Path(runners.__file__)])
     summary = {
         "schema_version": 1, "claim": cid, "profile": profile, "author": author,
         "claim_sha256": row["claim_sha256"], "closure_sha256": row["closure_sha256"],
@@ -138,15 +147,19 @@ def benchmark(registry, cid, spec):
             "environment": protocol["environment"], "wall_clock_claim": False}
 
 
-def result_for(registry, cid, review, lean_bin=None):
+def result_for(registry, cid, review, lean_bin=None, *, trusted_host=False):
     spec = review.spec
     profile = spec["profile"]
     if profile == "lean4":
+        require(trusted_host, "Lean verification needs explicit --trusted-host; it is not isolated")
         return lean.run(registry, cid, spec, lean_bin)
     if profile == "exact-median-counterexample":
         return exact_median(registry, cid, spec)
     if profile == "controlled-prefix-benchmark":
         return benchmark(registry, cid, spec)
+    if profile == "paging-shortest-finite":
+        return paging_review.check(registry.artifact(cid, spec["request"]).data,
+                                   registry.artifact(cid, spec["expected"]).data)
     policy = shape(data(registry, cid, spec["policy"]), "maximum_comparisons", "adoption policy")
     limit = policy["maximum_comparisons"]
     require(type(limit) is int and limit > 0, "adoption comparison budget must be a positive integer")
@@ -164,10 +177,10 @@ def reviewer_valid(author, by, provenance):
     require(by.strip().casefold() != author.strip().casefold(), "evidence author cannot be its own independent reviewer")
 
 
-def write_receipt(registry, cid, review, path, approved, by, provenance, lean_bin):
+def write_receipt(registry, cid, review, path, approved, by, provenance, lean_bin, *, trusted_host=False):
     require(approved == review.digest, "verification plan hash changed or was not reviewed")
     reviewer_valid(review.summary["author"], by, provenance)
-    result = result_for(registry, cid, review, lean_bin)
+    result = result_for(registry, cid, review, lean_bin, trusted_host=trusted_host)
     receipt = {"schema_version": 1, "plan": review.summary, "plan_sha256": review.digest,
                "reviewer": {"id": by, "provenance": provenance}, "result": result}
     with path.open("x", encoding="utf-8") as out:
@@ -222,7 +235,7 @@ def gate(registry, targets, paths, accepted):
                 row["coverage"] = value["coverage"]
             require(receipt_sha in accepted, "independent provenance and statement/evidence mapping have not been explicitly accepted")
             row.update(status="ready", reviewer=reviewer, result=value)
-        except (Invalid, KeyError, TypeError) as exc:
+        except (ValueError, KeyError, TypeError) as exc:
             row["reason"] = str(exc)
         rows.append(row)
     failed = {row["claim"] for row in rows if row["status"] != "ready"}

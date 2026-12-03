@@ -53,6 +53,8 @@ class ReviewCLI(unittest.TestCase):
                 "--out", str(path)]
         if kwargs.pop("lean", False):
             args += ["--lean-bin", LEAN_BIN]
+            if kwargs.pop("allow_host", True):
+                args += ["--trusted-host"]
         out = self.cli(*args, **kwargs)
         if kwargs.get("code", 0):
             self.assertFalse(path.exists())
@@ -117,6 +119,7 @@ class ReviewCLI(unittest.TestCase):
 
     @unittest.skipUnless(LEAN_BIN, "set VIBE_TEST_LEAN to a real pinned Lean 4.26.0 binary")
     def test_lean_whole_theorem_can_gate_but_lemma_alone_cannot(self):
+        self.receipt(LEAN, lean=True, allow_host=False, code=1, contains="--trusted-host")
         whole = self.receipt(LEAN, lean=True)
         lemma = self.receipt(LEMMA, lean=True)
         self.cli("gate", LEAN, *whole, contains="whole-theorem")

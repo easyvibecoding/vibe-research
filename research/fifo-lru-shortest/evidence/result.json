@@ -1,0 +1,259 @@
+{
+  "cases": [
+    {
+      "capacity": 1,
+      "checked_patterns": 26443,
+      "searched_through": 9,
+      "shortest_length": null,
+      "winners": []
+    },
+    {
+      "capacity": 2,
+      "checked_patterns": 76,
+      "searched_through": 5,
+      "shortest_length": 5,
+      "winners": [
+        {
+          "fifo": 3,
+          "lru": 4,
+          "word": [
+            0,
+            1,
+            0,
+            2,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "capacity": 3,
+      "checked_patterns": 279,
+      "searched_through": 6,
+      "shortest_length": 6,
+      "winners": [
+        {
+          "fifo": 4,
+          "lru": 5,
+          "word": [
+            0,
+            1,
+            0,
+            2,
+            3,
+            1
+          ]
+        },
+        {
+          "fifo": 4,
+          "lru": 5,
+          "word": [
+            0,
+            1,
+            2,
+            0,
+            3,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "capacity": 4,
+      "checked_patterns": 1156,
+      "searched_through": 7,
+      "shortest_length": 7,
+      "winners": [
+        {
+          "fifo": 5,
+          "lru": 6,
+          "word": [
+            0,
+            1,
+            0,
+            2,
+            3,
+            4,
+            1
+          ]
+        },
+        {
+          "fifo": 5,
+          "lru": 6,
+          "word": [
+            0,
+            1,
+            2,
+            0,
+            3,
+            4,
+            1
+          ]
+        },
+        {
+          "fifo": 5,
+          "lru": 6,
+          "word": [
+            0,
+            1,
+            2,
+            3,
+            0,
+            4,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "capacity": 5,
+      "checked_patterns": 5296,
+      "searched_through": 8,
+      "shortest_length": 8,
+      "winners": [
+        {
+          "fifo": 6,
+          "lru": 7,
+          "word": [
+            0,
+            1,
+            0,
+            2,
+            3,
+            4,
+            5,
+            1
+          ]
+        },
+        {
+          "fifo": 6,
+          "lru": 7,
+          "word": [
+            0,
+            1,
+            2,
+            0,
+            3,
+            4,
+            5,
+            1
+          ]
+        },
+        {
+          "fifo": 6,
+          "lru": 7,
+          "word": [
+            0,
+            1,
+            2,
+            3,
+            0,
+            4,
+            5,
+            1
+          ]
+        },
+        {
+          "fifo": 6,
+          "lru": 7,
+          "word": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            0,
+            5,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "capacity": 6,
+      "checked_patterns": 26443,
+      "searched_through": 9,
+      "shortest_length": 9,
+      "winners": [
+        {
+          "fifo": 7,
+          "lru": 8,
+          "word": [
+            0,
+            1,
+            0,
+            2,
+            3,
+            4,
+            5,
+            6,
+            1
+          ]
+        },
+        {
+          "fifo": 7,
+          "lru": 8,
+          "word": [
+            0,
+            1,
+            2,
+            0,
+            3,
+            4,
+            5,
+            6,
+            1
+          ]
+        },
+        {
+          "fifo": 7,
+          "lru": 8,
+          "word": [
+            0,
+            1,
+            2,
+            3,
+            0,
+            4,
+            5,
+            6,
+            1
+          ]
+        },
+        {
+          "fifo": 7,
+          "lru": 8,
+          "word": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            0,
+            5,
+            6,
+            1
+          ]
+        },
+        {
+          "fifo": 7,
+          "lru": 8,
+          "word": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            0,
+            6,
+            1
+          ]
+        }
+      ]
+    }
+  ],
+  "max_length": 9,
+  "schema_version": 1,
+  "total_patterns": 59693
+}

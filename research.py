@@ -10,10 +10,9 @@ import hmac
 import json
 from pathlib import Path
 import re
-import subprocess
 import sys
-import tempfile
 from urllib.parse import urlsplit
+from vibe import paging, runners
 
 
 ROOT = Path(__file__).resolve().parent
@@ -83,7 +82,7 @@ def folder(path):
     return path
 
 
-def bytes_at(base, relative):
+def bytes_at(base, relative, max_bytes=None):
     require(isinstance(relative, str), "artifact path must be text")
     parts = relative.split("/")
     require(all(SEGMENT.fullmatch(part) for part in parts),
@@ -93,7 +92,12 @@ def bytes_at(base, relative):
         path = folder(path / part)
     path = path / parts[-1]
     require(not path.is_symlink() and path.is_file(), f"not a regular file: {path}")
-    return path.read_bytes()
+    if max_bytes is None:
+        return path.read_bytes()
+    with path.open("rb") as source:
+        payload = source.read(max_bytes + 1)
+    require(len(payload) <= max_bytes, f"{relative}: artifact exceeds the byte limit")
+    return payload
 
 
 @dataclass(frozen=True)
@@ -109,6 +113,7 @@ class Replay:
     expected: Artifact
     inputs: tuple[Artifact, ...]
     digest: str
+    runner: str = runners.HOST
 
 
 @dataclass(frozen=True)
@@ -122,6 +127,8 @@ class Topic:
 def read_evidence(topic_dir, manifest):
     artifacts = {}
     paths = set()
+    recipe = manifest["replay"]
+    data_recipe = isinstance(recipe, dict) and recipe.get("runner") == runners.PAGING
     for field in ("artifacts", "sources"):
         entries = manifest[field]
         require(isinstance(entries, dict), f"{field} must be an object")
@@ -141,7 +148,12 @@ def read_evidence(topic_dir, manifest):
             path, digest = entry["path"], entry["sha256"]
             require(isinstance(digest, str) and SHA256.fullmatch(digest),
                     f"artifacts.{key}.sha256 must be 64 lowercase hexadecimal digits")
-            data = bytes_at(topic_dir, path)
+            ceiling = None
+            if data_recipe and recipe.get("request") == key:
+                ceiling = paging.MAX_REQUEST_BYTES
+            if data_recipe and recipe.get("expected") == key:
+                ceiling = paging.MAX_RESULT_BYTES if ceiling is None else min(ceiling, paging.MAX_RESULT_BYTES)
+            data = bytes_at(topic_dir, path, ceiling)
             portable_path = path.casefold()
             require(portable_path not in paths and portable_path not in {"claims.json", "readme.md", "replay.md"},
                     f"artifacts.{key} must use a distinct path outside the three contract files")
@@ -154,23 +166,31 @@ def read_evidence(topic_dir, manifest):
 def read_replay(slug, spec, artifacts):
     if spec is None:
         return None
-    shape(spec, "entry expected inputs", "replay")
-    refs(spec["inputs"], "replay.inputs")
-    keys = [spec["entry"], spec["expected"], *spec["inputs"]]
+    runner = runners.HOST
+    if isinstance(spec, dict) and "runner" in spec:
+        shape(spec, "runner request expected", "data replay")
+        runner = spec["runner"]
+        require(runner == runners.PAGING, "unsupported data replay runner (no host fallback)")
+        keys = [spec["request"], spec["expected"]]
+    else:
+        shape(spec, "entry expected inputs", "replay")
+        refs(spec["inputs"], "replay.inputs")
+        keys = [spec["entry"], spec["expected"], *spec["inputs"]]
     refs(keys, "replay artifact IDs")
     require(all(key in artifacts for key in keys), "replay can only use pinned local artifacts")
     entry, expected, *inputs = (artifacts[key] for key in keys)
-    require(entry.path == "reproduce.py", "replay entry must be the topic's reproduce.py")
-    require(not any(item.path.casefold().split("/")[0] == "reproduce.py" for item in inputs),
-            "replay input cannot overlap the entry path")
+    if runner == runners.HOST:
+        require(entry.path == "reproduce.py", "replay entry must be the topic's reproduce.py")
+        require(not any(item.path.casefold().split("/")[0] == "reproduce.py" for item in inputs),
+                "replay input cannot overlap the entry path")
     review_data = {
-        "format": "vibe-research-replay-v1",
+        "format": "vibe-research-replay-v1" if runner == runners.HOST else "vibe-research-data-replay-v1",
         "topic": slug,
         "recipe": spec,
         "files": [[key, artifacts[key].path, artifacts[key].digest] for key in keys],
     }
     digest = sha(json.dumps(review_data, sort_keys=True, separators=(",", ":")).encode("ascii"))
-    return Replay(entry, expected, tuple(inputs), digest)
+    return Replay(entry, expected, tuple(inputs), digest, runner)
 
 
 def load_topic(base, slug, allow_draft=False):
@@ -178,7 +198,7 @@ def load_topic(base, slug, allow_draft=False):
         topic_dir = folder(base / slug)
         for name in ("README.md", "REPLAY.md"):
             nonblank(bytes_at(topic_dir, name).decode("utf-8"), name)
-        manifest = json.loads(bytes_at(topic_dir, "claims.json").decode("utf-8"),
+        manifest = json.loads(bytes_at(topic_dir, "claims.json", 1024 * 1024).decode("utf-8"),
                               object_pairs_hook=unique_object)
         shape(manifest, "schema_version topic question artifacts sources claims replay", "claims.json")
         require(type(manifest["schema_version"]) is int and manifest["schema_version"] == 1,
@@ -281,49 +301,52 @@ def scaffold(root, slug, question, ui):
     print(ui.text("scaffold", slug=slug))
 
 
-def replay(root, slug, review_sha, ui, as_json=False):
+def replay(root, slug, review_sha, ui, as_json=False, *, safe=False, trusted_host=False):
     topics, _ = check_topics(root, slug)
     plan = topics[slug].replay
     require(plan is not None, f"no machine replay for {slug}; see research/{slug}/REPLAY.md")
-    if review_sha is None:
+    is_data = plan.runner != runners.HOST
+    if review_sha is None and not safe and not trusted_host:
         if as_json:
             def details(item):
                 return {"path": item.path, "sha256": item.digest}
-            print(json.dumps({"status": "plan-only", "topic": slug, "entry": details(plan.entry),
-                              "inputs": [details(item) for item in plan.inputs],
-                              "expected_stdout": details(plan.expected), "review_sha256": plan.digest}, indent=2))
+            payload = {"status": "plan-only", "topic": slug, "entry": details(plan.entry),
+                       "inputs": [details(item) for item in plan.inputs],
+                       "expected_stdout": details(plan.expected), "review_sha256": plan.digest}
+            if is_data:
+                payload["runner"] = plan.runner
+            print(json.dumps(payload, indent=2))
             return
         print(ui.text("replay_plan", slug=slug))
-        print(f"  Python -I -S -B {plan.entry.path}  sha256={plan.entry.digest}")
+        engine = plan.runner if is_data else "Python -I -S -B"
+        print(f"  {engine} {plan.entry.path}  sha256={plan.entry.digest}")
         for item in plan.inputs:
             print(f"  {ui.text('input')} {item.path}  sha256={item.digest}")
         print(f"  {ui.text('expected')} {plan.expected.path}  sha256={plan.expected.digest}")
         print(f"  {ui.text('review_hash')}: {plan.digest}")
+        print(ui.text("safe_mode" if is_data else "host_mode"))
         return
-    require(SHA256.fullmatch(review_sha) and hmac.compare_digest(review_sha, plan.digest),
-            "review SHA-256 does not match the current plan; inspect the files and re-run plan mode")
-    with tempfile.TemporaryDirectory(prefix="vibe-replay-") as work:
-        for item in (plan.entry, *plan.inputs):
-            path = Path(work) / item.path
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(item.data)
-        try:
-            result = subprocess.run(
-                [sys.executable, "-I", "-S", "-B", plan.entry.path], cwd=work,
-                env={"LANG": "C", "LC_ALL": "C", "TZ": "UTC"},
-                stdin=subprocess.DEVNULL, capture_output=True, timeout=30, check=False,
-            )
-        except subprocess.TimeoutExpired as exc:
-            raise Invalid(f"{slug}: replay timed out after 30 seconds") from exc
-    require(result.returncode == 0, f"{slug}: replay exited {result.returncode}: {result.stderr[:500]!r}")
-    require(not result.stderr, f"{slug}: unexpected stderr: {result.stderr[:500]!r}")
-    require(result.stdout == plan.expected.data,
-            f"{slug}: stdout mismatch (expected {plan.expected.digest}, got {sha(result.stdout)})")
-    if as_json:
-        print(json.dumps({"status": "pass", "topic": slug, "stdout_bytes": len(result.stdout),
-                          "stdout_sha256": plan.expected.digest}, indent=2))
+    if is_data:
+        require(safe and not trusted_host and review_sha is None, ui.text("safe_mode"))
+        stdout = runners.run_safe(plan.runner, plan.entry.data)
     else:
-        print(ui.text("replay_pass", slug=slug, size=len(result.stdout), path=plan.expected.path))
+        require(trusted_host and not safe and review_sha is not None, ui.text("host_mode"))
+        require(SHA256.fullmatch(review_sha) and hmac.compare_digest(review_sha, plan.digest),
+                "review SHA-256 does not match the current plan; inspect the files and re-run plan mode")
+        result = runners.run_trusted_python(plan.entry, plan.inputs)
+        require(result.returncode == 0, f"{slug}: replay exited {result.returncode}: {result.stderr[:500]!r}")
+        require(not result.stderr, f"{slug}: unexpected stderr: {result.stderr[:500]!r}")
+        stdout = result.stdout
+    require(stdout == plan.expected.data,
+            f"{slug}: stdout mismatch (expected {plan.expected.digest}, got {sha(stdout)})")
+    if as_json:
+        payload = {"status": "pass", "topic": slug, "stdout_bytes": len(stdout),
+                   "stdout_sha256": plan.expected.digest}
+        if is_data:
+            payload["runner"] = plan.runner
+        print(json.dumps(payload, indent=2))
+    else:
+        print(ui.text("replay_pass", slug=slug, size=len(stdout), path=plan.expected.path))
 
 
 def main():
@@ -350,6 +373,9 @@ def main():
     run = commands.add_parser("replay", help=ui.text("replay_help"))
     run.add_argument("slug")
     run.add_argument("--run-reviewed", metavar="SHA256", help=ui.text("run_reviewed"))
+    mode = run.add_mutually_exclusive_group()
+    mode.add_argument("--safe", action="store_true", help=ui.text("safe_mode"))
+    mode.add_argument("--trusted-host", action="store_true", help=ui.text("host_mode"))
     run.add_argument("--json", action="store_true")
     add_commands(commands, ui)
     args = parser.parse_args()
@@ -372,7 +398,7 @@ def main():
             else:
                 print(ui.text("check", topics=len(topics), claims=len(claims), cited=supported, reachable=reachable))
         elif args.command == "replay":
-            replay(ROOT, args.slug, args.run_reviewed, ui, args.json)
+            replay(ROOT, args.slug, args.run_reviewed, ui, args.json, safe=args.safe, trusted_host=args.trusted_host)
         else:
             return dispatch(ROOT, args, ui)
     except (ValueError, OSError, RecursionError) as exc:

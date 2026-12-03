@@ -69,6 +69,15 @@ def results_text(result):
     if coverage == "pinned-fixture-budget-only":
         return (f"Comparison budget {result['maximum_comparisons']}. Candidate {result['candidate']}, "
                 f"baseline {result['baseline']}. Applies only to the upstream pinned fixture.")
+    if coverage == "finite-paging-enumeration":
+        rows = "; ".join(
+            f"k={row['capacity']}: no win in range" if row["length"] is None
+            else f"k={row['capacity']}: length {row['length']}, {row['count']} relabeling classes"
+            for row in result["shortest"]
+        )
+        return (f"Independent bounded search over {result['canonical_traces']} canonical traces, with "
+                f"k at most {result['max_capacity']} and length at most {result['max_length']}. {rows}. "
+                "This is a finite result, not the general proof.")
     return (f"Lean {result['toolchain']}, declaration {result['declaration']}. Checked type: "
             f"{result['checked_type']}. Axioms used: {', '.join(result['axioms']) or 'none'}. "
             f"Coverage: {coverage}.")

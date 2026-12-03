@@ -60,10 +60,10 @@ class LocaleTests(unittest.TestCase):
                     self.assertEqual(self.cli("--lang", lang, *args, code=code)[0], baseline)
         plan = json.loads(self.cli("--lang", "zh-TW", "replay", TOPIC, "--json")[0])
         result = json.loads(self.cli("--lang", "es", "replay", TOPIC, "--json",
-                                     "--run-reviewed", plan["review_sha256"])[0])
+                                     "--trusted-host", "--run-reviewed", plan["review_sha256"])[0])
         self.assertEqual(result["stdout_sha256"], plan["expected_stdout"]["sha256"])
         out, err = self.cli("--lang", "zh-TW", "replay", TOPIC, "--json",
-                            "--run-reviewed", "0" * 64, code=1)
+                            "--trusted-host", "--run-reviewed", "0" * 64, code=1)
         self.assertEqual(out, "")
         self.assertIn("錯誤：", err)
 

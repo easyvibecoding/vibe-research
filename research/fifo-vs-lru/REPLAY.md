@@ -8,7 +8,7 @@ From the repository root, use Python 3.10+ with only the standard library.
 4. Run with the digest from that reviewed plan. For the checked-in version:
 
 ~~~sh
-python3 research.py replay fifo-vs-lru --run-reviewed ac20891256443849515e6a4cc323d3f1a30c871c0688ad19715f52fd7be9a0b1
+python3 research.py replay fifo-vs-lru --trusted-host --run-reviewed ac20891256443849515e6a4cc323d3f1a30c871c0688ad19715f52fd7be9a0b1
 ~~~
 
 Expect FIFO to miss 3 times and LRU to miss 4 times on ABACB. This replay checks only the exact witness in C001, not minimality.

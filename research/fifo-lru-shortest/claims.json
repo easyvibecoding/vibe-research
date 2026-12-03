@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "topic": "fifo-lru-shortest",
+  "question": "What is the shortest FIFO win over LRU?",
+  "artifacts": {
+    "request": {
+      "path": "evidence/request.json",
+      "sha256": "e966c986dec35289dabbb2cbb4337e40ec67f530f7fc4ff65b366321542412e2"
+    },
+    "expected": {
+      "path": "evidence/result.json",
+      "sha256": "62dda1ab704bc06996cbee5f1df691b11ba8f19082c7ceabc1e5f6dcf4e51ed0"
+    },
+    "proof": {
+      "path": "evidence/proof.md",
+      "sha256": "b2976980d50e1a047f977210065a54e88c5bb657bee13e2aa2616bd710875239"
+    },
+    "literature": {
+      "path": "evidence/sources.md",
+      "sha256": "248bec1a72684fa379bb4a7d3be299bafb55ebe2aad726551bb71b53b9e0a5ee"
+    },
+    "program": {
+      "path": "VibeProof.lean",
+      "sha256": "f1146461dc70bec6eab91ade6e9807e876508a15fe3a19d505ab70cd4ed4ffcd"
+    },
+    "toolchain": {
+      "path": "lean-toolchain",
+      "sha256": "e8173aad377a6d70041e5f7a5d8895ed587628f5cab243c53a18c40a1b7b6bf8"
+    }
+  },
+  "sources": {
+    "ostep": {
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf",
+      "version": "OSTEP version 1.10, chapter 22",
+      "locator": "FIFO and LRU sections"
+    }
+  },
+  "claims": [
+    {
+      "id": "fifo-lru-shortest:C001",
+      "kind": "observation",
+      "statement": "For capacities 2 to 6 in the pinned search, first FIFO wins occur at length k+3, with k-1 shortest relabeling classes and miss counts k+1 versus k+2. No capacity-one win occurs through length nine.",
+      "scope": "Initially empty equal-capacity demand paging. All canonical patterns checked through the first win or length nine. This is a finite observation, not the general theorem.",
+      "depends_on": [],
+      "evidence": [
+        "request",
+        "expected",
+        "ostep"
+      ]
+    },
+    {
+      "id": "fifo-lru-shortest:C002",
+      "kind": "proved",
+      "statement": "For every capacity k >= 2 the shortest FIFO win has length k+3. Its k-1 relabeling classes are precisely a1,...,aj,a1,a(j+1),...,ak,b,a2 for 2 <= j <= k with distinct a_i and b. FIFO and LRU miss k+1 and k+2 times, respectively.",
+      "scope": "All finite words with equal initially empty k-slot caches, unit pages, ordinary insert-on-miss FIFO and LRU. Written proof; no formalization of the k >= 2 classification is claimed.",
+      "depends_on": [],
+      "evidence": [
+        "proof",
+        "literature",
+        "ostep"
+      ]
+    },
+    {
+      "id": "fifo-lru-shortest:C003",
+      "kind": "formal",
+      "statement": "FIFO and LRU miss equally on every finite trace for the specified initially empty one-slot models.",
+      "scope": "Exact declaration PagingOne.empty_agree for lists of natural-number labels. This is the whole k=1 statement only.",
+      "depends_on": [],
+      "evidence": [
+        "program",
+        "toolchain"
+      ]
+    }
+  ],
+  "replay": {
+    "runner": "paging-data-v1",
+    "request": "request",
+    "expected": "expected"
+  }
+}

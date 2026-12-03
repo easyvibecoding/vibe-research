@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Split read-only planning, bounded data replay, and explicit trusted-host Python/Lean execution. Existing trusted Python recipes now require `--trusted-host` as well as the reviewed digest.
+- Add a deterministic paging data backend, an independently checked shortest-trace experiment, and a written FIFO versus LRU classification with a separate Lean-checked one-slot boundary.
+
 ## v0.3.0 — International open-source launch
 
 - English canonical documentation with Traditional Chinese and Spanish quickstarts. Localized CLI summaries, deterministic machine output, locale precedence tests, and a minimal environment record.

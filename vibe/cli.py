@@ -32,6 +32,7 @@ def add_commands(commands, ui):
     verify_cmd.add_argument("--provenance", help="how review was performed and kept independent")
     verify_cmd.add_argument("--out", type=Path, help="new receipt path, will not overwrite")
     verify_cmd.add_argument("--lean-bin", help="direct path to the already available pinned Lean binary")
+    verify_cmd.add_argument("--trusted-host", action="store_true", help=ui.text("host_mode"))
     gate = commands.add_parser("gate", help=ui.text("gate_help"))
     gate.add_argument("claims", nargs="+")
     gate.add_argument("--json", action="store_true")
@@ -141,12 +142,15 @@ def dispatch(root, args, ui):
     if command == "verify":
         plan = verify.review_plan(r, args.claim)
         if args.run_reviewed is None:
-            require(args.out is None, "--out requires explicit --run-reviewed plan approval")
+            require(args.out is None and not args.trusted_host,
+                    "--out and --trusted-host require explicit --run-reviewed plan approval")
             output_json({"status": "plan only", "review_sha256": plan.digest, "plan": plan.summary})
         else:
             require(args.out is not None and not args.out.exists(), "provide a new --out receipt path")
+            require(not args.trusted_host or plan.spec["profile"] == "lean4",
+                    "--trusted-host is not accepted for the built-in data verifiers")
             receipt = verify.write_receipt(r, args.claim, plan, args.out, args.run_reviewed,
-                                           args.by, args.provenance, args.lean_bin)
+                                           args.by, args.provenance, args.lean_bin, trusted_host=args.trusted_host)
             output_json({"receipt": str(args.out), "receipt_sha256": digest(receipt), "result": receipt["result"]})
         return 0
     require(all(SHA256.fullmatch(s) for s in args.accept_review), "accepted review must be a SHA-256")

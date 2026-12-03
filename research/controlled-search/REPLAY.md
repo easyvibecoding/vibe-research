@@ -8,10 +8,10 @@ python3 research.py replay controlled-search
 python3 research.py verify controlled-search:C001
 ~~~
 
-The replay plan names the program, input, and expected output. Review the files before opting in with `--run-reviewed` and the plan digest. The independent verification computes equivalent counts by position, without calling [reproduce.py](reproduce.py). Scope is only the three fixture rows and character comparison metric.
+The replay plan names the program, input, and expected output. Run it only from a trusted checkout, after reviewing the files and explicitly supplying `--trusted-host` and the plan digest. The independent verification computes equivalent counts by position, without calling [reproduce.py](reproduce.py). Scope is only the three fixture rows and character comparison metric.
 
 For the reviewed checked-in example, the execution command is:
 
 ~~~sh
-python3 research.py replay controlled-search --run-reviewed 8d93ecee2d6a285c2388a89db974ef9c87232ba2cd8c7b83693b183351657a24
+python3 research.py replay controlled-search --trusted-host --run-reviewed 8d93ecee2d6a285c2388a89db974ef9c87232ba2cd8c7b83693b183351657a24
 ~~~
