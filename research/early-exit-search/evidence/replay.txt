@@ -1,0 +1,3 @@
+strings=511 windows=3076 occurrences=769
+baseline_comparisons=6152 early_exit_comparisons=4614
+no_savings_input=aaaaaaaa baseline=14 early_exit=14

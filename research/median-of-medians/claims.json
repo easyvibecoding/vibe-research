@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "topic": "median-of-medians",
+  "question": "Can the median of medians of equal-size groups replace the pooled median?",
+  "artifacts": {
+    "program": {
+      "path": "reproduce.py",
+      "sha256": "b0fb08be8ed7f2080baf8cad8d2938196aa6d2810a8d9eb1e25166f8312e7cea"
+    },
+    "output": {
+      "path": "evidence/replay.txt",
+      "sha256": "2ab528564cd904d1dca8a588c57878b1fc82049f16978951431f24a303629edb"
+    },
+    "witness": {
+      "path": "evidence/witness.json",
+      "sha256": "d71915545e689e7e6175c0d412326a534ac43a54d41701247229f8be47306b50"
+    }
+  },
+  "sources": {},
+  "claims": [
+    {
+      "id": "median-of-medians:C001",
+      "kind": "counterexample",
+      "statement": "The group-median median can be 3 while the pooled median is 4.",
+      "scope": "Three groups of three distinct integers each. This refutes equality over all such partitions; it does not establish approximation bounds.",
+      "depends_on": [],
+      "evidence": [
+        "witness",
+        "program",
+        "output"
+      ]
+    }
+  ],
+  "replay": {
+    "entry": "program",
+    "expected": "output",
+    "inputs": [
+      "witness"
+    ]
+  }
+}

@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+"""Scaffold, check, and replay small, independently inspectable research topics."""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+import hashlib
+import hmac
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+from urllib.parse import urlsplit
+
+
+ROOT = Path(__file__).resolve().parent
+SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+CLAIM_ID = re.compile(r"([a-z0-9]+(?:-[a-z0-9]+)*):C(?:00[1-9]|0[1-9][0-9]|[1-9][0-9]{2,})")
+SEGMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+SHA256 = re.compile(r"[a-f0-9]{64}")
+KINDS = {
+    "conjecture", "counterexample", "observation", "derivation",
+    "proved", "formal", "negative-result",
+}
+
+
+class Invalid(ValueError):
+    """A contract, evidence integrity, or replay error."""
+
+
+def require(ok, message):
+    if not ok:
+        raise Invalid(message)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def slug_ok(value):
+    return isinstance(value, str) and len(value) <= 64 and SLUG.fullmatch(value)
+
+
+def claim_id_ok(value):
+    match = CLAIM_ID.fullmatch(value) if isinstance(value, str) else None
+    return match and slug_ok(match[1])
+
+
+def shape(value, fields, where):
+    require(isinstance(value, dict) and set(value) == set(fields.split()),
+            f"{where} must have exactly these fields: {fields}")
+    return value
+
+
+def nonblank(value, where):
+    require(isinstance(value, str) and bool(value.strip()), f"{where} must be nonempty text")
+
+
+def refs(value, where):
+    require(isinstance(value, list) and all(isinstance(ref, str) for ref in value),
+            f"{where} must be a list of strings")
+    require(len(set(value)) == len(value), f"{where} contains duplicate references")
+
+
+def question_ok(question):
+    nonblank(question, "question")
+    require(question.splitlines() == [question], "question must fit on one line")
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def folder(path):
+    require(not path.is_symlink() and path.is_dir(), f"not a regular directory: {path}")
+    return path
+
+
+def bytes_at(base, relative):
+    require(isinstance(relative, str), "artifact path must be text")
+    parts = relative.split("/")
+    require(all(SEGMENT.fullmatch(part) for part in parts),
+            f"expected a topic-relative path with simple segments: {relative!r}")
+    path = base
+    for part in parts[:-1]:
+        path = folder(path / part)
+    path = path / parts[-1]
+    require(not path.is_symlink() and path.is_file(), f"not a regular file: {path}")
+    return path.read_bytes()
+
+
+@dataclass(frozen=True)
+class Artifact:
+    path: str
+    digest: str
+    data: bytes
+
+
+@dataclass(frozen=True)
+class Replay:
+    entry: Artifact
+    expected: Artifact
+    inputs: tuple[Artifact, ...]
+    digest: str
+
+
+@dataclass(frozen=True)
+class Topic:
+    claims: dict
+    replay: Replay | None
+
+
+def read_evidence(topic_dir, manifest):
+    artifacts = {}
+    paths = set()
+    for field in ("artifacts", "sources"):
+        entries = manifest[field]
+        require(isinstance(entries, dict), f"{field} must be an object")
+        for key, entry in entries.items():
+            require(SLUG.fullmatch(key), f"invalid evidence ID: {key!r}")
+            if field == "sources":
+                shape(entry, "url version locator", f"sources.{key}")
+                for attr in ("url", "version", "locator"):
+                    nonblank(entry[attr], f"sources.{key}.{attr}")
+                url = urlsplit(entry["url"])
+                require(url.scheme == "https" and bool(url.hostname) and url.username is None
+                        and not any(ch.isspace() for ch in entry["url"]),
+                        f"sources.{key}.url must be an HTTPS URL without credentials")
+                require(key not in artifacts, f"duplicate evidence ID: {key}")
+                continue
+            shape(entry, "path sha256", f"artifacts.{key}")
+            path, digest = entry["path"], entry["sha256"]
+            require(isinstance(digest, str) and SHA256.fullmatch(digest),
+                    f"artifacts.{key}.sha256 must be 64 lowercase hexadecimal digits")
+            data = bytes_at(topic_dir, path)
+            portable_path = path.casefold()
+            require(portable_path not in paths and portable_path not in {"claims.json", "readme.md", "replay.md"},
+                    f"artifacts.{key} must use a distinct path outside the three contract files")
+            require(sha(data) == digest, f"SHA-256 mismatch: {path}")
+            paths.add(portable_path)
+            artifacts[key] = Artifact(path, digest, data)
+    return artifacts
+
+
+def read_replay(slug, spec, artifacts):
+    if spec is None:
+        return None
+    shape(spec, "entry expected inputs", "replay")
+    refs(spec["inputs"], "replay.inputs")
+    keys = [spec["entry"], spec["expected"], *spec["inputs"]]
+    refs(keys, "replay artifact IDs")
+    require(all(key in artifacts for key in keys), "replay can only use pinned local artifacts")
+    entry, expected, *inputs = (artifacts[key] for key in keys)
+    require(entry.path == "reproduce.py", "replay entry must be the topic's reproduce.py")
+    require(not any(item.path.casefold().split("/")[0] == "reproduce.py" for item in inputs),
+            "replay input cannot overlap the entry path")
+    review_data = {
+        "format": "vibe-research-replay-v1",
+        "topic": slug,
+        "recipe": spec,
+        "files": [[key, artifacts[key].path, artifacts[key].digest] for key in keys],
+    }
+    digest = sha(json.dumps(review_data, sort_keys=True, separators=(",", ":")).encode("ascii"))
+    return Replay(entry, expected, tuple(inputs), digest)
+
+
+def load_topic(base, slug):
+    try:
+        topic_dir = folder(base / slug)
+        for name in ("README.md", "REPLAY.md"):
+            nonblank(bytes_at(topic_dir, name).decode("utf-8"), name)
+        manifest = json.loads(bytes_at(topic_dir, "claims.json").decode("utf-8"),
+                              object_pairs_hook=unique_object)
+        shape(manifest, "schema_version topic question artifacts sources claims replay", "claims.json")
+        require(type(manifest["schema_version"]) is int and manifest["schema_version"] == 1,
+                "schema_version must be 1")
+        require(manifest["topic"] == slug, "manifest topic must match the directory slug")
+        question_ok(manifest["question"])
+        artifacts = read_evidence(topic_dir, manifest)
+        evidence_ids = set(artifacts) | set(manifest["sources"])
+        claims = {}
+        require(isinstance(manifest["claims"], list) and manifest["claims"],
+                "draft: add at least one scoped claim before check can pass")
+        for row in manifest["claims"]:
+            shape(row, "id kind statement scope depends_on evidence", "claim")
+            cid = row["id"]
+            require(claim_id_ok(cid) and cid.split(":")[0] == slug, f"invalid claim ID: {cid!r}")
+            require(cid not in claims, f"duplicate claim ID: {cid}")
+            kind = row["kind"]
+            require(isinstance(kind, str) and kind in KINDS, f"{cid}: invalid kind {kind!r}")
+            for field in ("statement", "scope"):
+                nonblank(row[field], f"{cid}.{field}")
+            for field in ("depends_on", "evidence"):
+                refs(row[field], f"{cid}.{field}")
+            require(all(claim_id_ok(dep) for dep in row["depends_on"]), f"{cid}: invalid dependency ID")
+            missing = set(row["evidence"]) - evidence_ids
+            require(not missing, f"{cid}: unknown evidence: {', '.join(sorted(missing))}")
+            require(kind == "conjecture" or bool(row["evidence"]), f"{cid}: {kind} needs evidence")
+            claims[cid] = row
+        return Topic(claims, read_replay(slug, manifest["replay"], artifacts))
+    except (ValueError, OSError) as exc:
+        raise Invalid(f"research/{slug}: {exc}") from exc
+
+
+def check_topics(root, selected):
+    base = folder(root / "research")
+    slugs = sorted(path.name for path in base.iterdir() if path.is_dir() and not path.name.startswith("."))
+    if selected is not None:
+        slugs = [selected]
+    require(bool(slugs), "no research topics found")
+    cache = {}
+
+    def get(slug):
+        require(slug_ok(slug), f"invalid topic slug: {slug!r}")
+        if slug not in cache:
+            cache[slug] = load_topic(base, slug)
+        return cache[slug]
+
+    finished, active = set(), set()
+
+    def visit(cid):
+        if cid in finished:
+            return
+        require(cid not in active, f"cyclic dependency at {cid}")
+        active.add(cid)
+        claim = get(cid.split(":")[0]).claims.get(cid)
+        require(claim is not None, f"unknown dependency: {cid}")
+        for dep in claim["depends_on"]:
+            visit(dep)
+        active.remove(cid)
+        finished.add(cid)
+
+    for slug in slugs:
+        for cid in get(slug).claims:
+            visit(cid)
+    return {slug: get(slug) for slug in slugs}, len(finished)
+
+
+def scaffold(root, slug, question):
+    require(slug_ok(slug), "slug must be at most 64 lowercase letters, digits, or hyphen-separated words")
+    question_ok(question)
+    base = root / "research"
+    base.mkdir(exist_ok=True)
+    topic_dir = folder(base) / slug
+    try:
+        topic_dir.mkdir()
+    except FileExistsError as exc:
+        raise Invalid(f"topic already exists: research/{slug}") from exc
+    (topic_dir / "evidence").mkdir()
+    manifest = {
+        "schema_version": 1, "topic": slug, "question": question, "artifacts": {},
+        "sources": {}, "claims": [], "replay": None,
+    }
+    files = {
+        "README.md": (
+            f"# {slug}\n\n## Question\n\n> {question}\n\n"
+            "## First result and scope\n\nDraft. Define the testable claim, assumptions, and boundaries.\n\n"
+            "## Evidence and independent review\n\nLink the evidence and describe what was checked or is still open.\n\n"
+            "## Failed paths and next step\n\nKeep informative failures, limitations, and the next decision here.\n"
+        ),
+        "claims.json": json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+        "REPLAY.md": (
+            "# Replay\n\nDraft. Record prerequisites, fixed inputs, steps, expected result, "
+            "and which claim IDs the run does and does not cover.\n\n"
+        f"Inspect the machine replay plan with `python3 research.py replay {slug}` "
+            "from the repository root after registering a replay recipe.\n"
+        ),
+    }
+    for name, content in files.items():
+        with (topic_dir / name).open("x", encoding="utf-8", newline="\n") as out:
+            out.write(content)
+    print(f"Scaffolded research/{slug} (draft)")
+
+
+def replay(root, slug, review_sha):
+    topics, _ = check_topics(root, slug)
+    plan = topics[slug].replay
+    require(plan is not None, f"no machine replay for {slug}; see research/{slug}/REPLAY.md")
+    if review_sha is None:
+        print(f"Replay plan for {slug} (nothing executed)")
+        print(f"  Python -I -S -B {plan.entry.path}  sha256={plan.entry.digest}")
+        for item in plan.inputs:
+            print(f"  input {item.path}  sha256={item.digest}")
+        print(f"  exact stdout {plan.expected.path}  sha256={plan.expected.digest}")
+        print(f"  review SHA-256: {plan.digest}")
+        return
+    require(SHA256.fullmatch(review_sha) and hmac.compare_digest(review_sha, plan.digest),
+            "review SHA-256 does not match the current plan; inspect the files and re-run plan mode")
+    with tempfile.TemporaryDirectory(prefix="vibe-replay-") as work:
+        for item in (plan.entry, *plan.inputs):
+            path = Path(work) / item.path
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(item.data)
+        try:
+            result = subprocess.run(
+                [sys.executable, "-I", "-S", "-B", plan.entry.path], cwd=work,
+                env={"LANG": "C", "LC_ALL": "C", "TZ": "UTC"},
+                stdin=subprocess.DEVNULL, capture_output=True, timeout=30, check=False,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise Invalid(f"{slug}: replay timed out after 30 seconds") from exc
+    require(result.returncode == 0, f"{slug}: replay exited {result.returncode}: {result.stderr[:500]!r}")
+    require(not result.stderr, f"{slug}: unexpected stderr: {result.stderr[:500]!r}")
+    require(result.stdout == plan.expected.data,
+            f"{slug}: stdout mismatch (expected {plan.expected.digest}, got {sha(result.stdout)})")
+    print(f"Replay PASS {slug}: {len(result.stdout)} stdout bytes match {plan.expected.path}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version="vibe-research 0.1.0")
+    commands = parser.add_subparsers(dest="command", required=True)
+    start = commands.add_parser("scaffold", help="create a new topic from a one-line question")
+    start.add_argument("slug")
+    start.add_argument("question")
+    check = commands.add_parser("check", help="check contract, hashes, and direct dependencies")
+    check.add_argument("slug", nargs="?")
+    run = commands.add_parser("replay", help="show the replay plan or run explicitly reviewed Python")
+    run.add_argument("slug")
+    run.add_argument("--run-reviewed", metavar="SHA256", help="execute the exact plan you reviewed")
+    args = parser.parse_args()
+    try:
+        if args.command == "scaffold":
+            scaffold(ROOT, args.slug, args.question)
+        elif args.command == "check":
+            topics, reachable = check_topics(ROOT, args.slug)
+            claims = [row for topic in topics.values() for row in topic.claims.values()]
+            supported = sum(bool(row["evidence"]) for row in claims)
+            print(f"Check PASS: {len(topics)} topic(s), {len(claims)} claim(s) "
+                  f"with {supported} citing evidence, {reachable} reachable claim ID(s) checked "
+                  "(structure and integrity only)")
+        else:
+            replay(ROOT, args.slug, args.run_reviewed)
+    except (Invalid, OSError, RecursionError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

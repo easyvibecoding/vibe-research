@@ -1,0 +1,3 @@
+group_medians=1,3,6
+median_of_group_medians=3
+pooled_median=4

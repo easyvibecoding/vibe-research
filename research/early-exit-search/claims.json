@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "topic": "early-exit-search",
+  "question": "Does prefix-break matching reduce character comparisons without changing overlapping counts on the pinned exhaustive binary corpus?",
+  "artifacts": {
+    "program": {
+      "path": "reproduce.py",
+      "sha256": "b611aa9d2ead87b7a1141cf9712e3d477e1d334caf5152f26e532f49dea6b41a"
+    },
+    "output": {
+      "path": "evidence/replay.txt",
+      "sha256": "a6cdb961d0eb5aabff17a6119ee35afded4b04907387672986ef936439b4eb4b"
+    },
+    "domain": {
+      "path": "evidence/domain.json",
+      "sha256": "d10234be837c7b807e7f87126b1111a8a53ccea22da88e5d6cf8c8731734113e"
+    }
+  },
+  "sources": {},
+  "claims": [
+    {
+      "id": "early-exit-search:C001",
+      "kind": "observation",
+      "statement": "Both methods give the same count of overlapping aa on each of 511 strings; prefix-break makes 4,614 comparisons versus 6,152 for full-window.",
+      "scope": "Exhaustive strings of length 0 to 8 over {a, b}. Full-window compares both positions. Comparison counts only, not timing.",
+      "depends_on": [],
+      "evidence": [
+        "domain",
+        "program",
+        "output"
+      ]
+    },
+    {
+      "id": "early-exit-search:C002",
+      "kind": "negative-result",
+      "statement": "Prefix-break comparison saves no comparisons on aaaaaaaa: both methods make 14.",
+      "scope": "One length-eight string in the same binary corpus, fixed pattern aa and full-window baseline.",
+      "depends_on": [],
+      "evidence": [
+        "domain",
+        "program",
+        "output"
+      ]
+    }
+  ],
+  "replay": {
+    "entry": "program",
+    "expected": "output",
+    "inputs": [
+      "domain"
+    ]
+  }
+}
