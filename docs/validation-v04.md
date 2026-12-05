@@ -51,7 +51,7 @@ python3 -B research.py draft fifo-lru-shortest --kind paper --claim fifo-lru-sho
   --output /tmp/fifo-lru-finite-candidate
 ~~~
 
-Use `draft --kind note` with both receipts and `--commit` for a fixed-source short note on the full topic. The finite-only candidate above can produce a local PDF and local Zenodo metadata. The general claim is deliberately not part of that package. No draft files, DOI assignments, or service receipts are stored in the repository.
+Use `draft --kind note` with both receipts and `--commit` for a fixed-source short note on the full topic. On a checkout with [the manuscript review workflow](paper-review.md), the finite-only command above produces an outline, not a packet. The general claim is deliberately not part of the paper path. No draft files, DOI assignments, or service receipts are stored in the repository.
 
 ## Coverage boundaries
 

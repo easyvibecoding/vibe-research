@@ -6,9 +6,9 @@ import re
 import shutil
 import subprocess
 
-from research import Invalid, require
+from research import Invalid, nonblank, require
 from . import doi
-from .registry import json_text
+from .registry import digest, json_text
 
 
 REPO_URL = re.compile(r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)" r"(?:\.git)?/?")
@@ -83,9 +83,11 @@ def results_text(result):
             f"Coverage: {coverage}.")
 
 
-def source_tex(registry, slug, claims, report, format_name, source, handoff=None):
+def source_tex(registry, slug, claims, report, format_name, source, handoff=None, *, abstract=None):
     question = registry.topics[slug].manifest["question"]
     status = "LOCAL PAPER DRAFT / NOT PUBLISHED" if format_name == "paper" else "SHORT RESEARCH NOTE / NOT A PAPER"
+    if format_name == "paper" and abstract is None:
+        status = "EARLY MANUSCRIPT REVIEW / ABSTRACT NOT SET"
     report_by_id = {item["claim"]: item for item in report}
     content = [
         r"\documentclass[11pt]{article}",
@@ -100,8 +102,10 @@ def source_tex(registry, slug, claims, report, format_name, source, handoff=None
         r"\begin{document}",
         r"\begin{center}{\LARGE\textbf{" + tex(question) + r"}}\par\medskip"
         r"\small\textbf{" + tex(status) + r"}\end{center}",
-        r"\section*{Result and applicability}",
     ]
+    if abstract is not None:
+        content.extend([r"\begin{abstract}", tex(abstract), r"\end{abstract}"])
+    content.append(r"\section*{Result and applicability}")
     if not claims:
         content.append("No scoped claim has been recorded yet. The question is open and no evidence is asserted.")
     for cid in claims:
@@ -176,56 +180,109 @@ def compile_pdf(output, filename, compiler, epoch):
     return pdf, None
 
 
-def draft(registry, slug, claims, report, args, *, handoff=None):
-    require(args.kind in ("note", "paper") and slug in registry.topics, f"unknown topic {slug}")
-    require(not args.supplement_pdf or args.kind == "paper", "supplemental PDFs apply only to a paper")
-    source = epoch = None
-    if args.kind == "paper":
-        blocked = [f"{row['claim']}: {row['reason']}" for row in report if row["status"] != "ready"]
-        require(not blocked, "paper gate blocked: " + " | ".join(blocked))
-        source, epoch = pin(registry.root, args.commit, [*args.receipt, *args.supplement_pdf])
-        used = {"paper.pdf"}
-        for item in args.supplement_pdf:
-            name = item.name.casefold()
-            require(doi.FILENAME.fullmatch(item.name) and name.endswith(".pdf") and name not in used
-                    and item.is_file() and not item.is_symlink(), "supplements need distinct fixed PDF filenames")
-            with item.open("rb") as src:
-                require(src.read(5) == b"%PDF-", f"supplement is not a PDF: {item.name}")
-            used.add(name)
-    elif args.commit:
-        source, epoch = pin(registry.root, args.commit, args.receipt)
+def write_draft(args, text, source, report, handoff, stages=None):
     output = args.output
     output.mkdir(parents=True, exist_ok=False)
-    stem = args.kind
-    filename = f"{stem}.tex"
-    (output / filename).write_text(source_tex(registry, slug, claims, report, args.kind, source, handoff), encoding="utf-8")
+    filename = f"{args.kind}.tex"
+    (output / filename).write_text(text, encoding="utf-8")
     (output / "readiness.json").write_text(json_text({"kind": args.kind, "source_commit": args.commit,
                                                      "source": source, "checks": report,
-                                                     **({"handoff": handoff} if handoff else {})}), encoding="utf-8")
-    pdf, limitation = compile_pdf(output, filename, args.compiler, epoch) if not args.tex_only else (None, "TeX only requested")
-    if args.kind == "paper" and pdf:
-        deposit = output / "zenodo"
-        files = deposit / "files"
-        files.mkdir(parents=True)
-        deposit_pdf = files / "paper.pdf"
-        shutil.copyfile(pdf, deposit_pdf)
-        for item in args.supplement_pdf:
-            shutil.copyfile(item, files / item.name)
-        upload = doi.files_on_disk(files, "paper")
-        (deposit / "manifest.json").write_text(json_text({"kind": "paper", "topic": slug, "files": upload}),
-                                              encoding="utf-8")
-        meta = {
-            "state": "local-draft-not-published",
-            "resource_type": "publication-preprint",
-            "title": registry.topics[slug].manifest["question"],
-            "description": "\n\n".join(registry.lookup(cid)["statement"] + " Scope: " + registry.lookup(cid)["scope"]
-                                       for cid in claims),
-            "creators": [],
-            "human_review_required": ["Verify creators, contributions and AI disclosure",
-                                      "Confirm rights and access choice", "Check for an existing record or version",
-                                      "Ensure the fixed source link has the intended reader access"],
-            "fixed_source": {"commit": args.commit, "url": source},
-            "upload_files": upload,
-        }
-        (deposit / "metadata.json").write_text(json_text(meta), encoding="utf-8")
+                                                     **({"handoff": handoff} if handoff else {}),
+                                                     **({"paper_review": stages} if stages else {})}), encoding="utf-8")
+    return output, filename
+
+
+def compile_draft(args, output, filename, epoch):
+    return (None, "TeX only requested") if args.tex_only else compile_pdf(output, filename, args.compiler, epoch)
+
+
+def write_packet(registry, slug, claims, output, commit, source, pdfs):
+    deposit = output / "zenodo"
+    files = deposit / "files"
+    files.mkdir(parents=True)
+    for name, data in pdfs.items():
+        (files / name).write_bytes(data)
+    upload = doi.files_on_disk(files, "paper")
+    (deposit / "manifest.json").write_text(json_text({"kind": "paper", "topic": slug, "files": upload}),
+                                          encoding="utf-8")
+    meta = {
+        "state": "local-draft-not-published",
+        "resource_type": "publication-preprint",
+        "title": registry.topics[slug].manifest["question"],
+        "description": "\n\n".join(registry.lookup(cid)["statement"] + " Scope: " + registry.lookup(cid)["scope"]
+                                   for cid in claims),
+        "creators": [],
+        "human_review_required": ["Verify creators, contributions and AI disclosure",
+                                  "Confirm rights and access choice", "Check for an existing record or version",
+                                  "Ensure the fixed source link has the intended reader access"],
+        "fixed_source": {"commit": commit, "url": source},
+        "upload_files": upload,
+    }
+    (deposit / "metadata.json").write_text(json_text(meta), encoding="utf-8")
+
+
+def paper_draft(registry, slug, claims, report, args, handoff):
+    from . import paper_review, verify
+
+    stage = args.paper_stage or "outline"
+    blocked = [f"{row['claim']}: {row['reason']}" for row in report if row["status"] != "ready"]
+    require(not blocked, "paper gate blocked: " + " | ".join(blocked))
+    source, epoch = pin(registry.root, args.commit, [*args.receipt, *args.supplement_pdf])
+    extra = paper_review.supplements(args.supplement_pdf)
+    outline = source_tex(registry, slug, claims, report, "paper", source, handoff)
+    subject = paper_review.outline_subject(registry, slug, claims, args.commit, outline)
+    stages = {"stage": stage}
+    early = final = None
+    text = outline
+    if stage == "outline":
+        require(not args.early_review and not args.abstract_file, "outline is reviewed before setting the abstract")
+    else:
+        authors = {verify.verification_file(registry, row["claim"])[0] for row in report}
+        early = paper_review.early_review(args.early_review, subject, authors, args.accept_review)
+        stages["early_review_sha256"] = digest(early)
+        abstract = (args.abstract_file.read_text(encoding="utf-8").strip() if args.abstract_file else
+                    " ".join(registry.lookup(cid)["statement"] + " " + registry.lookup(cid)["scope"] for cid in claims))
+        nonblank(abstract, "abstract")
+        text = source_tex(registry, slug, claims, report, "paper", source, handoff, abstract=abstract)
+    if stage == "package":
+        require(args.candidate_pdf and not args.tex_only, "package requires the exact --candidate-pdf and not --tex-only")
+        pdfs = {paper_review.MAIN_PDF: paper_review.pdf_bytes(args.candidate_pdf), **extra}
+        expected = paper_review.final_subject(subject, early, text, pdfs)
+        final = paper_review.final_review(args.final_review, expected, claims[0], authors, args.accept_review)
+        stages["final_review_sha256"] = digest(final)
+    else:
+        require(not args.final_review and not args.candidate_pdf, "final review and --candidate-pdf apply only to package")
+    output, filename = write_draft(args, text, source, report, handoff, stages)
+    if early:
+        (output / "early-review.json").write_text(json_text(early), encoding="utf-8")
+    if final:
+        (output / "final-review.json").write_text(json_text(final), encoding="utf-8")
+        pdf = output / paper_review.MAIN_PDF
+        pdf.write_bytes(pdfs[paper_review.MAIN_PDF])
+        write_packet(registry, slug, claims, output, args.commit, source, pdfs)
+        return output, pdf, None
+    pdf, limitation = compile_draft(args, output, filename, epoch)
+    if stage == "outline":
+        request = paper_review.template("outline", subject)
+    elif pdf:
+        pdfs = {paper_review.MAIN_PDF: paper_review.pdf_bytes(pdf), **extra}
+        request = paper_review.template("final", paper_review.final_subject(subject, early, text, pdfs))
+        for name, data in extra.items():
+            (output / name).write_bytes(data)
+    else:
+        request = None
+    if request:
+        (output / "review-request.json").write_text(json_text(request), encoding="utf-8")
+    return output, pdf, limitation
+
+
+def draft(registry, slug, claims, report, args, *, handoff=None):
+    if args.kind == "paper":
+        return paper_draft(registry, slug, claims, report, args, handoff)
+    require(not any((args.paper_stage, args.supplement_pdf, args.early_review, args.final_review,
+                     args.candidate_pdf, args.abstract_file)), "manuscript review options apply only to papers")
+    source, epoch = pin(registry.root, args.commit, args.receipt) if args.commit else (None, None)
+    text = source_tex(registry, slug, claims, report, "note", source, handoff)
+    output, filename = write_draft(args, text, source, report, handoff)
+    pdf, limitation = compile_draft(args, output, filename, epoch)
     return output, pdf, limitation

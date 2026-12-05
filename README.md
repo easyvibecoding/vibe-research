@@ -31,7 +31,9 @@ Start your own topic with `python3 research.py scaffold my-topic "What result wo
 1. **Scope.** Write a falsifiable claim and make its assumptions visible.
 2. **Pin.** Keep the inputs, output, direct dependencies, and limits with the claim ID. Use `registry` for exact lookup and `impact` to see which receipts go stale after a change.
 3. **Review.** `check` validates structure and integrity, `replay` compares outputs using the selected runner, and an independent `verify` receipt records what someone actually checked. These are different kinds of evidence.
-4. **Draft locally.** `gate` requires fresh accepted receipts. Optional Lean verifies the explicitly stated proposition and axiom policy, not the surrounding prose. A supporting lemma does not clear a whole theorem. Nothing automatically publishes to Zenodo, Hexagon, or anywhere else.
+4. **Draft locally.** `gate` requires fresh accepted receipts. Optional Lean checks the exact proposition, not the surrounding prose. Only papers add [body review before the abstract and exact PDF review](docs/paper-review.md) before a local packet. Nothing automatically publishes.
+
+After an interruption, [resume a bound safe replay](docs/resume.md) without guessing whether an external effect happened.
 
 | Result | What you can check |
 | --- | --- |

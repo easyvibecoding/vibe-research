@@ -43,6 +43,15 @@ def add_commands(commands, ui):
     verify_cmd.add_argument("--out", type=Path, help="new receipt path, will not overwrite")
     verify_cmd.add_argument("--lean-bin", help="direct path to the already available pinned Lean binary")
     verify_cmd.add_argument("--trusted-host", action="store_true", help=ui.text("host_mode"))
+    resume = commands.add_parser("resume", help=ui.text("resume_help"))
+    resume.add_argument("claim")
+    resume.add_argument("--dependency-lock", required=True, metavar="REPO_RELATIVE_JSON")
+    checkpoint = resume.add_mutually_exclusive_group(required=True)
+    checkpoint.add_argument("--record", type=Path, metavar="NEW_CHECKPOINT_JSON")
+    checkpoint.add_argument("--checkpoint", type=Path, metavar="EXISTING_CHECKPOINT_JSON")
+    resume.add_argument("--operation", type=Path, metavar="LOCAL_OPERATION_JSON")
+    resume.add_argument("--original-receipt", type=Path, metavar="LOCAL_RECEIPT_JSON")
+    approval_options(resume)
     link = commands.add_parser("handoff", help=ui.text("handoff_help"))
     link.add_argument("bridge")
     link.add_argument("--json", action="store_true")
@@ -63,6 +72,11 @@ def add_commands(commands, ui):
     draft.add_argument("--via", metavar="BRIDGE_CLAIM", help=ui.text("via_help"))
     draft.add_argument("--supplement-pdf", action="append", default=[], type=Path,
                        help="additional reviewed PDF tracked in the fixed paper commit")
+    draft.add_argument("--paper-stage", choices=("outline", "candidate", "package"), help=ui.text("paper_stage"))
+    draft.add_argument("--early-review", type=Path, metavar="REVIEW_JSON")
+    draft.add_argument("--final-review", type=Path, metavar="REVIEW_JSON")
+    draft.add_argument("--candidate-pdf", type=Path, metavar="REVIEWED_PDF")
+    draft.add_argument("--abstract-file", type=Path, metavar="PLAIN_TEXT")
     approval_options(draft)
     doi_parser = commands.add_parser("doi", help=ui.text("doi_help"))
     actions = doi_parser.add_subparsers(dest="doi_action", required=True)
@@ -170,6 +184,16 @@ def dispatch(root, args, ui):
             output_json({"receipt": str(args.out), "receipt_sha256": digest(receipt), "result": receipt["result"]})
         return 0
     require(all(SHA256.fullmatch(s) for s in args.accept_review), "accepted review must be a SHA-256")
+    if command == "resume":
+        from . import resume
+
+        require(not args.original_receipt or args.operation, "--original-receipt requires --operation")
+        effect = resume.effect(args.operation, args.original_receipt, args.accept_review) if args.operation else None
+        reader = resume.record if args.record else resume.inspect
+        result = reader(r, args.claim, args.dependency_lock, args.receipt, args.accept_review,
+                        args.record or args.checkpoint)
+        output_json({**result, **({"external": effect} if effect is not None else {})})
+        return int(result["state"] == "needs-replay")
     if command == "handoff":
         report, result = handoff.inspect(r, args.bridge, args.receipt, args.accept_review)
         if args.json:
@@ -201,8 +225,10 @@ def dispatch(root, args, ui):
     print(ui.text("draft_" + args.kind, output=output))
     if pdf:
         print(f"PDF: {pdf}")
-        if args.kind == "paper":
+        if args.paper_stage == "package":
             print(ui.text("draft_package"))
     else:
         print(ui.text("draft_no_package", detail=limitation))
+    if args.kind == "paper" and (output / "review-request.json").is_file():
+        print(ui.text("draft_review_request", file=output / "review-request.json"))
     return int(args.kind == "paper" and not pdf and limitation != "TeX only requested")

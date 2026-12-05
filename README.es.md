@@ -25,7 +25,9 @@ Crea un tema con `python3 research.py --lang es scaffold mi-tema "¿Qué evidenc
 
 ![Cuatro pasos: delimitar la afirmación, fijar la evidencia, revisarla de forma independiente y preparar un borrador local solo si supera el control.](docs/assets/workflow.svg)
 
-`registry` localiza afirmaciones y `impact` indica qué resultados dependen de una afirmación modificada. El control exige constancias de revisión independientes y vigentes antes de generar un borrador de artículo local. Lean es opcional y distingue un teorema completo de un lema auxiliar. No se publica ni se envía nada automáticamente.
+`registry` localiza afirmaciones e `impact` muestra las dependencias. Solo los artículos requieren [una revisión antes del resumen y otra del PDF exacto](docs/paper-review.md), además de la verificación de las afirmaciones. Las notas no añaden estos controles. Lean es opcional y distingue un teorema completo de un lema auxiliar. No se publica ni se envía nada automáticamente.
+
+Después de una interrupción, [`resume`](docs/resume.md) comprueba un punto de reanudación vinculado al contexto. Sin el acuse original de confianza, el efecto externo sigue siendo desconocido.
 
 Esta es la guía inicial en español. Los principales mensajes de la CLI están traducidos. El contrato técnico, los estudios de ejemplo y los diagnósticos detallados siguen en inglés. Los campos JSON, identificadores, huellas y datos no se traducen. [Cobertura y selección de idioma](docs/localization.md)
 
