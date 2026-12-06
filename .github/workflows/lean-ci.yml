@@ -42,6 +42,7 @@ jobs:
         id: lean
         env:
           LEAN_TOOLCHAIN: ${{ matrix.toolchain }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -50,10 +51,15 @@ jobs:
           asset="lean-$version-linux.tar.zst"
           archive="$RUNNER_TEMP/$asset"
           install_dir="$RUNNER_TEMP/lean-$version"
-          release=$(curl -fsSL --retry 3 "https://api.github.com/repos/leanprover/lean4/releases/tags/v$version")
-          digest=$(jq -er --arg asset "$asset" '.assets[] | select(.name == $asset) | .digest' <<< "$release")
-          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          curl -fsSL --retry 3 "https://github.com/leanprover/lean4/releases/download/v$version/$asset" -o "$archive"
+          printf 'Reading official Lean %s release metadata\n' "$version"
+          release=$(gh api "repos/leanprover/lean4/releases/tags/v$version")
+          asset_data=$(jq -cer --arg asset "$asset" '.assets[] | select(.name == $asset)' <<< "$release")
+          digest=$(jq -er .digest <<< "$asset_data")
+          asset_id=$(jq -er .id <<< "$asset_data")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ && "$asset_id" =~ ^[0-9]+$ ]]
+          printf 'Downloading %s\n' "$asset"
+          gh api -H 'Accept: application/octet-stream' \
+            "repos/leanprover/lean4/releases/assets/$asset_id" > "$archive"
           printf '%s  %s\n' "${digest#sha256:}" "$archive" | sha256sum --check --status
           mkdir "$install_dir"
           tar --zstd -xf "$archive" -C "$install_dir" --strip-components=1
