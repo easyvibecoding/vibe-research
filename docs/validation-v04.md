@@ -1,6 +1,6 @@
 # Development validation: bounded replay and shortest paging traces
 
-This is an unreleased development checkout after v0.3.0. No new release tag is required. The [runner contract](runners.md) specifies the new trust boundary. The [paging topic](../research/fifo-lru-shortest/README.md) separates the finite result, the general written proof, and the one-slot Lean theorem.
+These checks were recorded during development of v0.4.0. The [runner contract](runners.md) specifies the trust boundary. The [paging topic](../research/fifo-lru-shortest/README.md) separates the finite result, the general written proof, and the one-slot Lean theorem.
 
 ## Reproduce the core checks
 

@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## v0.4.0 — Bounded replay and independent paper review
 
-- Split read-only planning, bounded data replay, and explicit trusted-host Python/Lean execution. Existing trusted Python recipes now require `--trusted-host` as well as the reviewed digest.
-- Add a deterministic paging data backend, an independently checked shortest-trace experiment, and a written FIFO versus LRU classification with a separate Lean-checked one-slot boundary.
+- Split read-only planning, bounded data replay with `--safe`, and trusted-host execution. Reviewed Python and Lean recipes now require `--trusted-host` as well as the reviewed plan digest.
+- Add a deterministic FIFO/LRU paging backend, an independently checked shortest-trace experiment, and written proofs for the shortest-trace classification and diagonal gap threshold. Lean checks the separate one-slot equality and the conditional gap handoff.
+- Add claim handoffs that record exactly which earlier claim a result bears on and what the argument establishes.
+- Require two manuscript reviews before packaging a paper locally. The first checks the outline before drafting the abstract. The second reviews the exact candidate and supplemental PDFs. `draft --kind paper` now starts at the outline stage.
+- Add `resume` checkpoints for the built-in paging replay, so a later session can check whether the recorded run still applies to its inputs and environment.
 
 ## v0.3.0 — International open-source launch
 
