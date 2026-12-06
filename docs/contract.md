@@ -70,3 +70,5 @@ See [the runner contract and its limits](runners.md). A hash binds content, not 
 Use [the v0.2 review and release procedure](review-and-release.md) for exact registry lookup, change impact, independent receipts, optional Lean and local drafting. The v1 topic schema and fast commands still work as before. When handing off, link the claim, raw evidence and replay notes first. A new reader should not need this conversation.
 
 Explore adjacent questions without adding forms to the fast path. To credit a branch against an earlier result, use an explicit [claim handoff](claim-handoffs.md) at review or drafting time. "Related" does not mean "proved the original."
+
+When a question needs multiple rounds, optionally [record what was tried and read back the next question](research-rounds.md). Keep the scope of the concluded round, useful findings, and the smallest next check with its stopping condition.

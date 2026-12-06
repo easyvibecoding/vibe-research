@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.5.0 — Lean CI and research rounds
+
+- Register exact Lean claims and toolchains in `lean-ci.json`. On the default branch, GitHub Actions compiles the selected proofs, audits proposition types and axioms, and retains a build report for each toolchain.
+- Record a one-off Lean build report and archive its topic to preserve the verified scope outside the recurring schedule.
+- Record proved, refuted, and unresolved research rounds and read their evidence, earlier attempts, and next questions through the CLI or JSON.
+
 ## v0.4.0 — Bounded replay and independent paper review
 
 - Split read-only planning, bounded data replay with `--safe`, and trusted-host execution. Reviewed Python and Lean recipes now require `--trusted-host` as well as the reviewed plan digest.

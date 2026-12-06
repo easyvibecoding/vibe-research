@@ -1,9 +1,9 @@
-"""The shared Python entry point's v0.2 subcommands."""
+"""Additional subcommands for the shared Python entry point."""
 
 from pathlib import Path
 
 from research import Invalid, SHA256, require
-from . import doi, handoff, release, verify
+from . import doi, handoff, lean_ci, release, rounds, verify
 from .registry import Registry, digest, json_text, read_json
 
 
@@ -13,6 +13,24 @@ def output_json(data):
 
 def handoff_summary(ui, result):
     return ui.text("handoff_status", **{**result, "status": ui.text("handoff_" + result["status"])})
+
+
+def round_context_summary(ui, report):
+    print(ui.text("round_topic", topic=report["topic"], question=report["question"]))
+    if not report["rounds"]:
+        print(ui.text("round_empty"))
+    for row in report["rounds"]:
+        outcome = row["outcome"]
+        print(ui.text("round_outcome", id=row["id"], status=ui.text("round_" + outcome["status"]),
+                      summary=outcome["summary"]))
+        for attempt in row["attempts"]:
+            print(ui.text("round_attempt", **attempt))
+    for claim in report["claims"].values():
+        print(ui.text("round_claim", **claim))
+        for evidence in claim["evidence"].values():
+            print("  " + (evidence["path"] if evidence["type"] == "artifact" else evidence["url"]))
+    for step in report["next"]:
+        print(ui.text("round_next", **step))
 
 
 def readiness(registry, targets, args):
@@ -43,6 +61,18 @@ def add_commands(commands, ui):
     verify_cmd.add_argument("--out", type=Path, help="new receipt path, will not overwrite")
     verify_cmd.add_argument("--lean-bin", help="direct path to the already available pinned Lean binary")
     verify_cmd.add_argument("--trusted-host", action="store_true", help=ui.text("host_mode"))
+    lean_cmd = commands.add_parser("lean-ci", help=ui.text("lean_ci_help"))
+    lean_actions = lean_cmd.add_subparsers(dest="lean_action", required=True)
+    lean_plan = lean_actions.add_parser("plan", help=ui.text("lean_ci_plan"))
+    lean_plan.add_argument("--claim")
+    lean_build = lean_actions.add_parser("run", help=ui.text("lean_ci_run"))
+    lean_target = lean_build.add_mutually_exclusive_group(required=True)
+    lean_target.add_argument("--toolchain")
+    lean_target.add_argument("--claim")
+    lean_build.add_argument("--lean-bin", required=True)
+    lean_build.add_argument("--trusted-host", action="store_true")
+    lean_build.add_argument("--run-reviewed", metavar="PLAN_SHA256")
+    lean_build.add_argument("--out", type=Path, metavar="NEW_JSON")
     resume = commands.add_parser("resume", help=ui.text("resume_help"))
     resume.add_argument("claim")
     resume.add_argument("--dependency-lock", required=True, metavar="REPO_RELATIVE_JSON")
@@ -52,6 +82,14 @@ def add_commands(commands, ui):
     resume.add_argument("--operation", type=Path, metavar="LOCAL_OPERATION_JSON")
     resume.add_argument("--original-receipt", type=Path, metavar="LOCAL_RECEIPT_JSON")
     approval_options(resume)
+    round_parser = commands.add_parser("round", help=ui.text("round_help"))
+    round_actions = round_parser.add_subparsers(dest="round_action", required=True)
+    record_round = round_actions.add_parser("record", help=ui.text("round_record_help"))
+    record_round.add_argument("--from", dest="source", type=Path, required=True, metavar="JSON")
+    context_round = round_actions.add_parser("context", help=ui.text("round_context_help"))
+    for action in (record_round, context_round):
+        action.add_argument("topic")
+        action.add_argument("--json", action="store_true")
     link = commands.add_parser("handoff", help=ui.text("handoff_help"))
     link.add_argument("bridge")
     link.add_argument("--json", action="store_true")
@@ -150,6 +188,28 @@ def dispatch(root, args, ui):
         doi_dispatch(root, args, ui)
         return 0
     r = Registry(root)
+    if command == "lean-ci":
+        if args.lean_action == "plan":
+            output_json(lean_ci.plan(r, args.claim))
+            return 0
+        report = lean_ci.run(r, args.claim, args.toolchain, args.lean_bin, args.trusted_host,
+                             args.run_reviewed, args.out)
+        output_json(report)
+        return int(report["status"] != "passed")
+    if command == "round":
+        if args.round_action == "record":
+            result = rounds.record(r, args.topic, args.source)
+            if args.json:
+                output_json(result)
+            else:
+                print(ui.text("round_" + result["status"], **result))
+        else:
+            report = rounds.context(r, args.topic)
+            if args.json:
+                output_json(report)
+            else:
+                round_context_summary(ui, report)
+        return 0
     if command == "registry":
         if args.claim:
             output_json(r.lookup(args.claim))

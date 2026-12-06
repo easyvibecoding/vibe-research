@@ -35,6 +35,8 @@ Non-standard-library dependencies, if used, must be materialized offline as regi
 
 `whole-theorem` requires the matching declared type and accepted independent receipt. That is formal coverage of the separately stated Lean proposition. The reviewer still checks that this proposition and its assumptions match the informal claim. `supporting-lemma` is always reported as supporting evidence, never as paper readiness for a full theorem. Prefer an honest short note if only part of the result was formalized. See [Lean's axiom validation guidance](https://lean-lang.org/doc/reference/latest/ValidatingProofs/).
 
+For automated compilation of explicitly registered experiments, use [Lean CI](lean-ci.md). Its JSON report records the declaration, type, and axiom audit. Independent review and provenance acceptance still use the `verify` and `gate` commands above.
+
 ## 4. Make a local draft, not a deposit
 
 ~~~sh

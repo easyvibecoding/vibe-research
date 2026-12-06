@@ -6,7 +6,7 @@
 
 **A small, open-source Python toolkit for reproducible research with humans and coding agents.** Turn one question into a scoped claim, versioned evidence, and a verification path that another person can follow without the original chat. Start with a counterexample, a bounded experiment, or a research note. A paper is optional.
 
-[![Core tests](https://github.com/easyvibecoding/vibe-research/actions/workflows/ci.yml/badge.svg)](https://github.com/easyvibecoding/vibe-research/actions/workflows/ci.yml) · [MIT license](LICENSE) · [v0.4.0](CHANGELOG.md) · Python 3.10+ · standard library only
+[![Core tests](https://github.com/easyvibecoding/vibe-research/actions/workflows/ci.yml/badge.svg)](https://github.com/easyvibecoding/vibe-research/actions/workflows/ci.yml) · [MIT license](LICENSE) · [v0.5.0](CHANGELOG.md) · Python 3.10+ · standard library only · [Use this template](https://github.com/easyvibecoding/vibe-research/generate)
 
 ## Run your first result
 
@@ -34,6 +34,10 @@ Start your own topic with `python3 research.py scaffold my-topic "What result wo
 4. **Draft locally.** `gate` requires fresh accepted receipts. Optional Lean checks the exact proposition, not the surrounding prose. Only papers add [body review before the abstract and exact PDF review](docs/paper-review.md) before a local packet. Nothing automatically publishes.
 
 After an interruption, [resume a bound safe replay](docs/resume.md) without guessing whether an external effect happened.
+
+Between research rounds, use [`round record` and `round context`](docs/research-rounds.md) to keep completed checks, useful failures, and the next question available to another researcher.
+
+Opt formal experiments into [Lean CI](docs/lean-ci.md) to compile and audit their registered propositions on the default branch. For a completed one-off experiment, preserve the build report and mark the topic archived in the catalog.
 
 | Result | What you can check |
 | --- | --- |

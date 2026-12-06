@@ -1,0 +1,74 @@
+name: Lean verification
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      toolchains: ${{ steps.catalog.outputs.toolchains }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - id: catalog
+        run: |
+          python3 -B research.py lean-ci plan > "$RUNNER_TEMP/lean-plan.json"
+          jq -cr '"toolchains=" + (.toolchains | tojson)' "$RUNNER_TEMP/lean-plan.json" >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: plan
+    if: needs.plan.outputs.toolchains != '[]'
+    name: ${{ matrix.toolchain }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: ${{ fromJSON(needs.plan.outputs.toolchains) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install exact Lean release
+        id: lean
+        env:
+          LEAN_TOOLCHAIN: ${{ matrix.toolchain }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$LEAN_TOOLCHAIN" =~ ^leanprover/lean4:v(4\.[0-9]+\.[0-9]+)$ ]]
+          version=${BASH_REMATCH[1]}
+          asset="lean-$version-linux.tar.zst"
+          archive="$RUNNER_TEMP/$asset"
+          install_dir="$RUNNER_TEMP/lean-$version"
+          release=$(curl -fsSL --retry 3 "https://api.github.com/repos/leanprover/lean4/releases/tags/v$version")
+          digest=$(jq -er --arg asset "$asset" '.assets[] | select(.name == $asset) | .digest' <<< "$release")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          curl -fsSL --retry 3 "https://github.com/leanprover/lean4/releases/download/v$version/$asset" -o "$archive"
+          printf '%s  %s\n' "${digest#sha256:}" "$archive" | sha256sum --check --status
+          mkdir "$install_dir"
+          tar --zstd -xf "$archive" -C "$install_dir" --strip-components=1
+          printf 'binary=%s\nversion=%s\n' "$install_dir/bin/lean" "$version" >> "$GITHUB_OUTPUT"
+      - name: Compile and audit declarations
+        env:
+          LEAN_TOOLCHAIN: ${{ matrix.toolchain }}
+          LEAN_BINARY: ${{ steps.lean.outputs.binary }}
+        run: |
+          python3 -B research.py lean-ci run --toolchain "$LEAN_TOOLCHAIN" \
+            --lean-bin "$LEAN_BINARY" --trusted-host --out "$RUNNER_TEMP/lean-build.json"
+      - name: Retain the build report
+        if: always() && steps.lean.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lean-${{ steps.lean.outputs.version }}
+          path: ${{ runner.temp }}/lean-build.json
+          if-no-files-found: ignore
