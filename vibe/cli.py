@@ -87,7 +87,13 @@ def add_commands(commands, ui):
     record_round = round_actions.add_parser("record", help=ui.text("round_record_help"))
     record_round.add_argument("--from", dest="source", type=Path, required=True, metavar="JSON")
     context_round = round_actions.add_parser("context", help=ui.text("round_context_help"))
-    for action in (record_round, context_round):
+    assemble_round = round_actions.add_parser("assemble", help=ui.text("round_assemble_help"))
+    assemble_round.add_argument("--output", type=Path, metavar="NEW_DIRECTORY")
+    accept_round = round_actions.add_parser("accept", help=ui.text("round_accept_help"))
+    accept_round.add_argument("--manuscript", type=Path, required=True)
+    accept_round.add_argument("--review", type=Path, required=True)
+    accept_round.add_argument("--accept-review", required=True, metavar="REVIEW_SHA256")
+    for action in (record_round, context_round, assemble_round, accept_round):
         action.add_argument("topic")
         action.add_argument("--json", action="store_true")
     link = commands.add_parser("handoff", help=ui.text("handoff_help"))
@@ -203,12 +209,24 @@ def dispatch(root, args, ui):
                 output_json(result)
             else:
                 print(ui.text("round_" + result["status"], **result))
-        else:
+        elif args.round_action == "context":
             report = rounds.context(r, args.topic)
             if args.json:
                 output_json(report)
             else:
                 round_context_summary(ui, report)
+        else:
+            from . import integration
+
+            if args.round_action == "assemble":
+                result = integration.assemble(r, args.topic, args.output)
+            else:
+                require(SHA256.fullmatch(args.accept_review), "accepted review must be a SHA-256")
+                result = integration.accept(r, args.topic, args.manuscript, args.review, args.accept_review)
+            if args.json:
+                output_json(result)
+            else:
+                print(ui.text("round_" + result["status"], **result["subject"]))
         return 0
     if command == "registry":
         if args.claim:

@@ -72,3 +72,5 @@ Use [the v0.2 review and release procedure](review-and-release.md) for exact reg
 Explore adjacent questions without adding forms to the fast path. To credit a branch against an earlier result, use an explicit [claim handoff](claim-handoffs.md) at review or drafting time. "Related" does not mean "proved the original."
 
 When a question needs multiple rounds, optionally [record what was tried and read back the next question](research-rounds.md). Keep the scope of the concluded round, useful findings, and the smallest next check with its stopping condition.
+
+For a manuscript from several stages, use the [round workflow](research-rounds.md) to lock the main claim, assemble pinned evidence, and obtain a separate same-version review. Regular topics need no integration manifest.

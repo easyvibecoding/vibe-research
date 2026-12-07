@@ -57,4 +57,26 @@ python3 -B research.py round context median-of-medians --json
 
 The record is saved under the topic’s `rounds/` directory. A retry with the same contents reports the existing ID. A different record with that ID is refused. Review the output together with the topic evidence before committing them to Git. A later round can cite the same findings and continue from the earlier round ID. To read past claim and round versions together, use their corresponding Git checkout.
 
-The recorded verdict and a claim's independent review are separate. Use the existing `verify` and `gate` workflow to assess coverage and paper readiness. Use `handoff` if a result is meant to answer an exact claim in another topic. The two round commands read local records and registered claim data. The researcher or Agent chooses and carries out the next check. [Review workflow](review-and-release.md) · [Scoped claim handoffs](claim-handoffs.md).
+The recorded verdict and a claim's independent review are separate. Use the existing `verify` and `gate` workflow to assess coverage and paper readiness. Use `handoff` if a result is meant to answer an exact claim in another topic. The record and context commands read local records and registered claim data. The researcher or Agent chooses and carries out the next check. [Review workflow](review-and-release.md) · [Scoped claim handoffs](claim-handoffs.md).
+
+## Assemble and review an exact multi-stage manuscript
+
+Use the optional topic-local [`integration.json` example](../research/bipartite-odd-cycle/integration.json) when useful stages need to become one manuscript. Neither ordinary `check` nor open-ended rounds require it.
+
+1. **Lock the question being answered.** Read `registry TOPIC:CNNN` and pin that claim's ID and `closure_sha256` in `main_claim`. The closure already includes the statement, scope, registered evidence and direct claim dependencies. When the question actually changes, use a new claim ID or a separate exploration round, rather than shifting a prior lock. An independent review always binds the complete current version.
+2. **Record stages against registered artifacts.** Give each stage one local `claim`, an explicit `scope`, named `inputs` and `outputs`, and direct `requires` for stages whose outputs it consumes. Cite stage outputs in that claim's existing evidence list. Name one Markdown output as its `section` in the manuscript. Duplicate producers, unknown or implicit dependencies, and cycles are refused. Root inputs such as definitions need no producer. Scope text is reviewed by a person or separate Agent.
+3. **Keep evidence roles distinct.** The `argument` role must address the exact locked claim. `certificate` covers specified instances and `finite` is a bounded cross-check. Neither can replace or become a prerequisite for the general argument. Keep a directed or otherwise changed claim in ordinary `round record`, or use the existing `handoff` if a separate claim needs an explicit argument back to the original. The tool does not infer equivalence, decide proof correctness, or promote a claim.
+4. **Assemble and review the same bytes.** A deterministic standalone Markdown file and a review form are written to a new local directory. Give a fresh reviewer the assembled manuscript, the pinned artifacts and the existing replay instructions. The reviewer independently checks the fragile argument, checks certificate or finite scope, and records an explicit finding and pass/block decision for every stage and the manuscript. Preserve `subject` exactly. After checking provenance, accept only that exact canonical JSON digest. The tool compares the checked manuscript bytes, claim closure, stage scopes, contents and dependencies, and receipt. It does not authenticate reviewer identities.
+
+~~~sh
+topic=bipartite-odd-cycle
+work=$(mktemp -d)
+python3 -B research.py round assemble "$topic" --json
+python3 -B research.py round assemble "$topic" --output "$work/bundle"
+# An independent reviewer produces $work/review.json from bundle/review-request.json.
+review_hash=$(python3 -B -c 'import sys; from pathlib import Path; from vibe.registry import digest,read_json; print(digest(read_json(Path(sys.argv[1]))))' "$work/review.json")
+python3 -B research.py round accept "$topic" --manuscript "$work/bundle/manuscript.md" \
+  --review "$work/review.json" --accept-review "$review_hash" --json
+~~~
+
+An accepted result says `accepted-scoped-integration` and `paper_gate: not-run`. It is not a replacement for a typed `verify` receipt, a resume checkpoint, or early and final paper reviews. The toolkit never invokes an assistant, installs dependencies, sends artifacts, or publishes. The graph case reuses reviewed-host replay for a trusted offline verifier. Do not use it for imported code. [Graph experiment and commands](../research/bipartite-odd-cycle/REPLAY.md).

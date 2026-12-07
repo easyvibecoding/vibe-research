@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "bipartite-odd-cycle:R001",
+  "previous": null,
+  "goal": {
+    "question": "Does the same assertion hold if only directed odd cycles are forbidden?",
+    "scope": "Digraphs and their underlying finite simple graphs.",
+    "stop_condition": "Find a digraph with no directed odd cycle and a nonbipartite underlying graph."
+  },
+  "attempts": [
+    {
+      "method": "orient the triangle in increasing order",
+      "scope": "Three directed arcs on three vertices",
+      "finding": "No directed cycle, but the underlying triangle survives.",
+      "stop_reason": "explicit counterexample"
+    }
+  ],
+  "outcome": {
+    "status": "refuted",
+    "summary": "The directional variant fails and does not alter the undirected theorem.",
+    "claim": "bipartite-odd-cycle:C004"
+  },
+  "claims": [
+    "bipartite-odd-cycle:C004"
+  ],
+  "next": null
+}

@@ -1,0 +1,1 @@
+{"disconnected-five-cycle":{"data":[2,1,0,4,3],"kind":"odd-cycle"},"empty":{"data":[],"kind":"coloring"},"forest-with-isolate":{"data":[0,1,0,0,1,0],"kind":"coloring"},"square":{"data":[0,1,0,1],"kind":"coloring"},"triangle":{"data":[1,0,2],"kind":"odd-cycle"}}
