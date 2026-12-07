@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "author": "graph-demo-author",
+  "main_claim": {
+    "id": "bipartite-odd-cycle:C001",
+    "closure_sha256": "3e8c5b423c970f8966b30480f85ea7d6d52f17d0e849acdd4212f8a2c752d0bd"
+  },
+  "stages": {
+    "argument": {
+      "role": "argument",
+      "claim": "bipartite-odd-cycle:C001",
+      "scope": "All finite simple undirected graphs. Both directions of the exact claim.",
+      "requires": [],
+      "inputs": [
+        "definitions"
+      ],
+      "outputs": [
+        "argument"
+      ],
+      "section": "argument"
+    },
+    "certificates": {
+      "role": "certificate",
+      "claim": "bipartite-odd-cycle:C002",
+      "scope": "Five explicit graph instances, not a universal proof.",
+      "requires": [],
+      "inputs": [
+        "fixtures",
+        "generator"
+      ],
+      "outputs": [
+        "certificates",
+        "examples"
+      ],
+      "section": "examples"
+    },
+    "finite-audit": {
+      "role": "finite",
+      "claim": "bipartite-odd-cycle:C003",
+      "scope": "Four rejected bad certificates and all labeled graphs through order five.",
+      "requires": [
+        "certificates"
+      ],
+      "inputs": [
+        "fixtures",
+        "certificates",
+        "replay-program"
+      ],
+      "outputs": [
+        "census",
+        "finite-report"
+      ],
+      "section": "finite-report"
+    }
+  }
+}

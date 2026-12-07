@@ -1,0 +1,15 @@
+{
+  "graphs": {
+    "empty": {"vertices": 0, "edges": []},
+    "forest-with-isolate": {"vertices": 6, "edges": [[0, 1], [1, 2], [3, 4]]},
+    "square": {"vertices": 4, "edges": [[0, 1], [1, 2], [2, 3], [3, 0]]},
+    "triangle": {"vertices": 3, "edges": [[0, 1], [1, 2], [2, 0]]},
+    "disconnected-five-cycle": {"vertices": 7, "edges": [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [5, 6]]}
+  },
+  "invalid": [
+    {"name": "monochromatic-edge", "case": "triangle", "certificate": {"kind": "coloring", "data": [0, 1, 0]}},
+    {"name": "missing-closing-edge", "case": "square", "certificate": {"kind": "odd-cycle", "data": [0, 1, 2]}},
+    {"name": "even-cycle", "case": "square", "certificate": {"kind": "odd-cycle", "data": [0, 1, 2, 3]}},
+    {"name": "repeated-vertex", "case": "disconnected-five-cycle", "certificate": {"kind": "odd-cycle", "data": [0, 1, 2, 3, 2]}}
+  ]
+}

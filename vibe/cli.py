@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from research import Invalid, SHA256, require
-from . import doi, handoff, release, verify
+from . import doi, handoff, release, rounds, verify
 from .registry import Registry, digest, json_text, read_json
 
 
@@ -13,6 +13,24 @@ def output_json(data):
 
 def handoff_summary(ui, result):
     return ui.text("handoff_status", **{**result, "status": ui.text("handoff_" + result["status"])})
+
+
+def round_context_summary(ui, report):
+    print(ui.text("round_topic", topic=report["topic"], question=report["question"]))
+    if not report["rounds"]:
+        print(ui.text("round_empty"))
+    for row in report["rounds"]:
+        outcome = row["outcome"]
+        print(ui.text("round_outcome", id=row["id"], status=ui.text("round_" + outcome["status"]),
+                      summary=outcome["summary"]))
+        for attempt in row["attempts"]:
+            print(ui.text("round_attempt", **attempt))
+    for claim in report["claims"].values():
+        print(ui.text("round_claim", **claim))
+        for evidence in claim["evidence"].values():
+            print("  " + (evidence["path"] if evidence["type"] == "artifact" else evidence["url"]))
+    for step in report["next"]:
+        print(ui.text("round_next", **step))
 
 
 def readiness(registry, targets, args):
@@ -52,6 +70,20 @@ def add_commands(commands, ui):
     resume.add_argument("--operation", type=Path, metavar="LOCAL_OPERATION_JSON")
     resume.add_argument("--original-receipt", type=Path, metavar="LOCAL_RECEIPT_JSON")
     approval_options(resume)
+    round_parser = commands.add_parser("round", help=ui.text("round_help"))
+    round_actions = round_parser.add_subparsers(dest="round_action", required=True)
+    record_round = round_actions.add_parser("record", help=ui.text("round_record_help"))
+    record_round.add_argument("--from", dest="source", type=Path, required=True, metavar="JSON")
+    context_round = round_actions.add_parser("context", help=ui.text("round_context_help"))
+    assemble_round = round_actions.add_parser("assemble", help=ui.text("round_assemble_help"))
+    assemble_round.add_argument("--output", type=Path, metavar="NEW_DIRECTORY")
+    accept_round = round_actions.add_parser("accept", help=ui.text("round_accept_help"))
+    accept_round.add_argument("--manuscript", type=Path, required=True)
+    accept_round.add_argument("--review", type=Path, required=True)
+    accept_round.add_argument("--accept-review", required=True, metavar="REVIEW_SHA256")
+    for action in (record_round, context_round, assemble_round, accept_round):
+        action.add_argument("topic")
+        action.add_argument("--json", action="store_true")
     link = commands.add_parser("handoff", help=ui.text("handoff_help"))
     link.add_argument("bridge")
     link.add_argument("--json", action="store_true")
@@ -150,6 +182,32 @@ def dispatch(root, args, ui):
         doi_dispatch(root, args, ui)
         return 0
     r = Registry(root)
+    if command == "round":
+        if args.round_action == "record":
+            result = rounds.record(r, args.topic, args.source)
+            if args.json:
+                output_json(result)
+            else:
+                print(ui.text("round_" + result["status"], **result))
+        elif args.round_action == "context":
+            report = rounds.context(r, args.topic)
+            if args.json:
+                output_json(report)
+            else:
+                round_context_summary(ui, report)
+        else:
+            from . import integration
+
+            if args.round_action == "assemble":
+                result = integration.assemble(r, args.topic, args.output)
+            else:
+                require(SHA256.fullmatch(args.accept_review), "accepted review must be a SHA-256")
+                result = integration.accept(r, args.topic, args.manuscript, args.review, args.accept_review)
+            if args.json:
+                output_json(result)
+            else:
+                print(ui.text("round_" + result["status"], **result["subject"]))
+        return 0
     if command == "registry":
         if args.claim:
             output_json(r.lookup(args.claim))

@@ -42,6 +42,7 @@ After an interruption, [resume a bound safe replay](docs/resume.md) without gues
 | [Independent handoff](research/search-handoff/README.md) | Which method meets the same fixture's operation budget, with accepted dependency evidence. |
 | [Paging-gap exploration](research/fifo-lru-gap/README.md) | A free branch, a falsified extrapolation, and a handoff to just the original minimum-length claim. [The diagonal follow-up](research/fifo-lru-gap-diagonal/README.md) proves the next threshold. |
 | [Lean proof fixture](research/lean-add-zero/README.md) | Whole theorem, supporting lemma, and explicit assumptions under a pinned Lean version. |
+| [Bipartite graph integration](research/bipartite-odd-cycle/README.md) | A locked theorem, different evidence scopes, and a [same-version manuscript review](docs/research-rounds.md). |
 
 See the [claim-to-artifact map](docs/evidence-map.md) for the exact inputs, expected outputs, environment, and replay links. The framework checks what it can reproduce. It cannot authenticate reviewer identities, infer scientific truth from a checksum, or generalize an experiment's scope.
 

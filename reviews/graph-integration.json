@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "kind": "integration-review",
+  "subject": {
+    "topic": "bipartite-odd-cycle",
+    "author": "graph-demo-author",
+    "main_claim": {
+      "id": "bipartite-odd-cycle:C001",
+      "closure_sha256": "3e8c5b423c970f8966b30480f85ea7d6d52f17d0e849acdd4212f8a2c752d0bd"
+    },
+    "integration_sha256": "edbaa4ef138f68838250f7b6eb9ed01aa931d8ce54676c4eb8ec2aaf523d3bee",
+    "stage_order": [
+      "argument",
+      "certificates",
+      "finite-audit"
+    ],
+    "stages": {
+      "argument": {
+        "role": "argument",
+        "claim": "bipartite-odd-cycle:C001",
+        "claim_closure_sha256": "3e8c5b423c970f8966b30480f85ea7d6d52f17d0e849acdd4212f8a2c752d0bd",
+        "scope": "All finite simple undirected graphs. Both directions of the exact claim.",
+        "inputs": {
+          "definitions": {
+            "path": "evidence/definitions.md",
+            "sha256": "207409c1b20ae128d28c087f518f3aa4ec2288b148169f474b83f81bd1b0eac0"
+          }
+        },
+        "outputs": {
+          "argument": {
+            "path": "evidence/proof.md",
+            "sha256": "9fd6218863d3774503bca26c6f981c821d6188a0cd50f1ca7744d3f6c8227098"
+          }
+        },
+        "dependencies": {},
+        "stage_sha256": "1b45ccdd2f96f45aed930c297fc23a2dae7926d8728acabbe67016a90916c7a2"
+      },
+      "certificates": {
+        "role": "certificate",
+        "claim": "bipartite-odd-cycle:C002",
+        "claim_closure_sha256": "22627b9227754466763eab9ffbde747423cef2ce597ad364c4c25bb122cee747",
+        "scope": "Five explicit graph instances, not a universal proof.",
+        "inputs": {
+          "fixtures": {
+            "path": "evidence/fixtures.json",
+            "sha256": "db148752236f1ea1044fa3d1857992aef3513327df1fd9c646ebda3eb12dab30"
+          },
+          "generator": {
+            "path": "generate.py",
+            "sha256": "8e5b60f628ed603415b65ebe49287c9b41d18fd9b6e7cf3a29ab853589961b00"
+          }
+        },
+        "outputs": {
+          "certificates": {
+            "path": "evidence/certificates.json",
+            "sha256": "d4e759f9c0f1bd6f70e3e215e303ba5d995269b2881916184b8a214e817a4fe1"
+          },
+          "examples": {
+            "path": "evidence/examples.md",
+            "sha256": "34125ea5e373298e3a90cf0ea6745e06f00712f9bd18127af846c5ca8ccc7224"
+          }
+        },
+        "dependencies": {},
+        "stage_sha256": "2fac7430ac653ab8eeea071053c8d7e58179a79d6a10a2652dd60d09792fdc34"
+      },
+      "finite-audit": {
+        "role": "finite",
+        "claim": "bipartite-odd-cycle:C003",
+        "claim_closure_sha256": "e29b668f9c7cf87bd45d2c38113f772421cd53a120ec43e4ba86e536b58f95bd",
+        "scope": "Four rejected bad certificates and all labeled graphs through order five.",
+        "inputs": {
+          "fixtures": {
+            "path": "evidence/fixtures.json",
+            "sha256": "db148752236f1ea1044fa3d1857992aef3513327df1fd9c646ebda3eb12dab30"
+          },
+          "certificates": {
+            "path": "evidence/certificates.json",
+            "sha256": "d4e759f9c0f1bd6f70e3e215e303ba5d995269b2881916184b8a214e817a4fe1"
+          },
+          "replay-program": {
+            "path": "reproduce.py",
+            "sha256": "3e62b1f6e511dff0a3a0d16e110f5c95c001e2c963e0943d64e500f64dd03add"
+          }
+        },
+        "outputs": {
+          "census": {
+            "path": "evidence/census.json",
+            "sha256": "58f8300c4a0f2eadba9faa9a4ba9480659c07180018817c6a83d413a8ee843cd"
+          },
+          "finite-report": {
+            "path": "evidence/finite-report.md",
+            "sha256": "301e166129d5abeb304b46a8e5736011536be987873c255dd976a31befab11df"
+          }
+        },
+        "dependencies": {
+          "certificates": "2fac7430ac653ab8eeea071053c8d7e58179a79d6a10a2652dd60d09792fdc34"
+        },
+        "stage_sha256": "d354e5c40bd0767cbd0331f524b9377daa975662d0af2ec459384cf5b5221b80"
+      }
+    },
+    "manuscript_sha256": "3d8072d40c23c8b01f300628c1211190ea9b35b3f9c77ffc465088277651a0ef"
+  },
+  "reviewer": {
+    "id": "codex-independent-graph",
+    "provenance": "Independent review of the exact local manuscript and request without author conversation. Re-derived both directions from the definitions, inspected the local verifier and runner, ran the CLI structure check and digest-bound replay, independently checked the certificates and census with offline standard-library Python, and compared a fresh scratch assembly byte for byte."
+  },
+  "verdict": "pass",
+  "checks": {
+    "argument": {
+      "verdict": "pass",
+      "finding": "A proper 2-coloring flips at every edge including the last-to-first edge, so a return to the start requires an even number of edges. Conversely, take a spanning BFS tree in each component and color by depth parity. For an edge uv with matching parities, the two paths to their lowest common ancestor a meet only at a (one path can have length zero). Their union gives a simple path of positive even length d(u)+d(v)-2d(a), hence of length at least two. The edge uv is not a tree edge because tree edges join adjacent depths. It closes the path without adding a repeated vertex to the cycle list, giving an odd cycle of length at least three. If no odd cycle exists all edges must therefore cross colors. Finiteness ensures the searches and edge checks end, the component colorings combine because no edge joins components, isolates need only a root color, and the empty coloring works for the empty graph."
+    },
+    "certificates": {
+      "verdict": "pass",
+      "finding": "Checked graph premises and all five certificates independently by direct edge membership and color comparisons. The empty coloring is vacuous, the forest coloring separates 01, 12 and 34, and the square alternates including 30. The triangle lists distinct vertices 1,0,2 with closing edge 2-1. The disconnected five-cycle lists distinct vertices 2,1,0,4,3 with closing edge 3-2, independent of edge 5-6. These are only instance witnesses."
+    },
+    "finite-audit": {
+      "verdict": "pass",
+      "finding": "CLI check passed for four claims (structure and integrity only). After inspecting the verifier, inputs and replay plan, trusted-host replay with plan digest ddbb670c8d613398d3a633626402659cfbf3bfa5e35aafaa3c75bc4be87fa72e matched all 583 expected stdout bytes. Independently enumerated edge subsets by size, tested coloring by queue propagation, and searched simple paths for odd closures. Exactly one test succeeded for each of 1,100 labeled graphs of orders 0 through 5, matching every census row (428 bipartite and 672 with an odd cycle). Independently rejected all four controls: equal colors on 0-2, an absent 2-0 closure, even length, and a repeated vertex with an absent 2-0 closure. The last fixture does not isolate distinctness, so I also checked that the repo verifier rejects the odd closed walk [0,3,0,1,2] on a triangle with leaf 3 attached at 0, where all edges including closure exist and repetition is the only defect. No inference beyond the finite bound."
+    },
+    "manuscript": {
+      "verdict": "pass",
+      "finding": "Fresh CLI assembly in a new scratch directory matched both supplied bundle files byte for byte. The stage and claim bindings match the exact request. The separate directed counterexample C004 has arcs 0 to 1, 0 to 2, and 1 to 2, strictly increasing labels, so there is no directed cycle, while its underlying triangle cannot be 2-colored. It is neither a dependency of C001 nor a manuscript stage. The universal undirected claim rests on the written argument alone, not the examples or the finite audit. This is a substantive local review only, with no formal or paper approval."
+    }
+  }
+}

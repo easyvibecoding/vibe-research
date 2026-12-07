@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "topic": "bipartite-odd-cycle",
+  "question": "When is a finite simple undirected graph bipartite?",
+  "artifacts": {
+    "definitions": {
+      "path": "evidence/definitions.md",
+      "sha256": "207409c1b20ae128d28c087f518f3aa4ec2288b148169f474b83f81bd1b0eac0"
+    },
+    "argument": {
+      "path": "evidence/proof.md",
+      "sha256": "9fd6218863d3774503bca26c6f981c821d6188a0cd50f1ca7744d3f6c8227098"
+    },
+    "fixtures": {
+      "path": "evidence/fixtures.json",
+      "sha256": "db148752236f1ea1044fa3d1857992aef3513327df1fd9c646ebda3eb12dab30"
+    },
+    "generator": {
+      "path": "generate.py",
+      "sha256": "8e5b60f628ed603415b65ebe49287c9b41d18fd9b6e7cf3a29ab853589961b00"
+    },
+    "certificates": {
+      "path": "evidence/certificates.json",
+      "sha256": "d4e759f9c0f1bd6f70e3e215e303ba5d995269b2881916184b8a214e817a4fe1"
+    },
+    "examples": {
+      "path": "evidence/examples.md",
+      "sha256": "34125ea5e373298e3a90cf0ea6745e06f00712f9bd18127af846c5ca8ccc7224"
+    },
+    "replay-program": {
+      "path": "reproduce.py",
+      "sha256": "3e62b1f6e511dff0a3a0d16e110f5c95c001e2c963e0943d64e500f64dd03add"
+    },
+    "census": {
+      "path": "evidence/census.json",
+      "sha256": "58f8300c4a0f2eadba9faa9a4ba9480659c07180018817c6a83d413a8ee843cd"
+    },
+    "finite-report": {
+      "path": "evidence/finite-report.md",
+      "sha256": "301e166129d5abeb304b46a8e5736011536be987873c255dd976a31befab11df"
+    },
+    "directed-branch": {
+      "path": "evidence/branch.md",
+      "sha256": "26463f21c38085e1ec06c0b15e9e7ccf9452df871efbe5a457d48bc5df7da9a6"
+    }
+  },
+  "sources": {},
+  "claims": [
+    {
+      "id": "bipartite-odd-cycle:C001",
+      "kind": "proved",
+      "statement": "A finite simple undirected graph is bipartite if and only if it has no odd cycle.",
+      "scope": "All finite simple undirected graphs, including the empty graph, isolates and disconnected graphs. A cycle is simple and has its closing edge. Written constructive proof, not a Lean proof.",
+      "depends_on": [],
+      "evidence": [
+        "definitions",
+        "argument"
+      ]
+    },
+    {
+      "id": "bipartite-odd-cycle:C002",
+      "kind": "observation",
+      "statement": "The five pinned sample graphs have valid coloring or odd-cycle certificates as recorded.",
+      "scope": "Only the named fixtures. Three colorings and two odd cycles. No inference to all graphs.",
+      "depends_on": [],
+      "evidence": [
+        "fixtures",
+        "generator",
+        "certificates",
+        "examples"
+      ]
+    },
+    {
+      "id": "bipartite-odd-cycle:C003",
+      "kind": "observation",
+      "statement": "The independent replay rejects four invalid controls and agrees on all 1100 labeled graphs with at most five vertices.",
+      "scope": "The two exhaustive bit-mask tests compare cut assignments and odd cycles only at orders 0 through 5. This is a finite control.",
+      "depends_on": [
+        "bipartite-odd-cycle:C002"
+      ],
+      "evidence": [
+        "fixtures",
+        "certificates",
+        "replay-program",
+        "census",
+        "finite-report"
+      ]
+    },
+    {
+      "id": "bipartite-odd-cycle:C004",
+      "kind": "counterexample",
+      "statement": "Absence of a directed odd cycle need not make the underlying undirected graph bipartite.",
+      "scope": "Acyclic three-vertex digraph whose underlying graph is a triangle. Separate directional variant.",
+      "depends_on": [],
+      "evidence": [
+        "directed-branch"
+      ]
+    }
+  ],
+  "replay": {
+    "entry": "replay-program",
+    "expected": "census",
+    "inputs": [
+      "fixtures",
+      "certificates"
+    ]
+  }
+}
