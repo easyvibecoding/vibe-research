@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.0 — Scoped research integration
+
+- Assemble a multi-stage round against a locked claim. Keep the general argument, instance certificates, and finite checks separate, then bind an independent review to the exact assembled version. This does not run the paper gate.
+- Add optional handoff notes for pivots, pauses, and budget stops, without adding round fields or tracking every step.
+- Add a workflow DAG example that exhaustively checks reachability reduction on five ordered vertices and shows why the same deletion need not preserve a weighted waiting-time bound.
+
 ## v0.5.0 — Lean CI and research rounds
 
 - Register exact Lean claims and toolchains in `lean-ci.json`. On the default branch, GitHub Actions compiles the selected proofs, audits proposition types and axioms, and retains a build report for each toolchain.

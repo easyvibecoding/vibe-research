@@ -6,7 +6,7 @@
 
 **A small, open-source Python toolkit for reproducible research with humans and coding agents.** Turn one question into a scoped claim, versioned evidence, and a verification path that another person can follow without the original chat. Start with a counterexample, a bounded experiment, or a research note. A paper is optional.
 
-[![Core tests](https://github.com/easyvibecoding/vibe-research/actions/workflows/ci.yml/badge.svg)](https://github.com/easyvibecoding/vibe-research/actions/workflows/ci.yml) · [MIT license](LICENSE) · [v0.5.0](CHANGELOG.md) · Python 3.10+ · standard library only · [Use this template](https://github.com/easyvibecoding/vibe-research/generate)
+[![Core tests](https://github.com/easyvibecoding/vibe-research/actions/workflows/ci.yml/badge.svg)](https://github.com/easyvibecoding/vibe-research/actions/workflows/ci.yml) · [MIT license](LICENSE) · [v0.6.0](CHANGELOG.md) · Python 3.10+ · standard library only · [Use this template](https://github.com/easyvibecoding/vibe-research/generate)
 
 ## Run your first result
 
