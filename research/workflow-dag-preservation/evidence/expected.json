@@ -1,0 +1,20 @@
+{
+  "finite": {
+    "all_unique_minima_match": true,
+    "dags": 1024,
+    "graph_subset_pairs": 59049,
+    "vertices": 5
+  },
+  "weighted": {
+    "longest_a_to_c_after": 2,
+    "longest_a_to_c_before": 5,
+    "removed": [
+      [
+        "A",
+        "C",
+        5
+      ]
+    ],
+    "same_reachability": true
+  }
+}

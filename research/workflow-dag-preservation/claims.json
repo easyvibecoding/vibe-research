@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "topic": "workflow-dag-preservation",
+  "question": "Does removing a reachability-redundant dependency also preserve a weighted waiting-time bound?",
+  "artifacts": {
+    "program": {
+      "path": "reproduce.py",
+      "sha256": "d65a763f03cd1a1b17c19ca6bd70521470a13737e1bd33c72b363c724a4a3bd6"
+    },
+    "input": {
+      "path": "evidence/input.json",
+      "sha256": "51f640ce97ae56b532478a677759dcf099f64c3eb9fe59b4d5c0dc288492160d"
+    },
+    "output": {
+      "path": "evidence/expected.json",
+      "sha256": "e6b217f719945a3c7aaa01ada852d0aedc3884f3345e6d7a41821d3a8954e08c"
+    }
+  },
+  "sources": {
+    "aho-garey-ullman": {
+      "url": "https://epubs.siam.org/doi/abs/10.1137/0201008",
+      "version": "1972, SIAM Journal on Computing 1(2), 131–137",
+      "locator": "Abstract, definition of transitive reduction"
+    }
+  },
+  "claims": [
+    {
+      "id": "workflow-dag-preservation:C001",
+      "kind": "observation",
+      "statement": "The alternate-path reduction matched the unique minimum-edge reachability-preserving subgraph in all 1,024 forward-edge graphs and 59,049 graph/subgraph pairs checked.",
+      "scope": "Vertices 0 through 4 in a fixed topological order; simple edges i to j for i<j. Exhaustive finite check, not a proof for all n.",
+      "depends_on": [],
+      "evidence": [
+        "input",
+        "program",
+        "output",
+        "aho-garey-ullman"
+      ]
+    },
+    {
+      "id": "workflow-dag-preservation:C002",
+      "kind": "counterexample",
+      "statement": "Removing a reachability-redundant edge need not preserve a weighted minimum waiting-time bound. In the three-vertex witness the longest A-to-C path changes from 5 to 2, although reachability is unchanged.",
+      "scope": "The pinned three-vertex DAG with edge waits 1, 1 and 5. Each edge imposes t(v) >= t(u) + wait(u,v). No resource or other schedule constraints.",
+      "depends_on": [],
+      "evidence": [
+        "input",
+        "program",
+        "output"
+      ]
+    }
+  ],
+  "replay": {
+    "entry": "program",
+    "expected": "output",
+    "inputs": [
+      "input"
+    ]
+  }
+}

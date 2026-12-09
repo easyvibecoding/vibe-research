@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "workflow-dag-preservation:R001",
+  "previous": null,
+  "goal": {
+    "question": "Can a reachability-redundant edge always be dropped without changing weighted minimum waits?",
+    "scope": "Finite simple DAGs with edge weights interpreted as lower bounds on event-time differences.",
+    "stop_condition": "Find and verify one instance with unchanged reachability but a different waiting-time bound."
+  },
+  "attempts": [
+    {
+      "method": "Try the unweighted alternate-path rule for both targets.",
+      "scope": "Five ordered vertices for the finite reachability check; a three-vertex positive-weight witness for the weighted target.",
+      "finding": "All 1,024 finite graphs agree with independent enumeration for reachability. In the weighted witness the deleted direct edge tightens the A-to-C lower bound from 2 to 5, so keeping only the ordering information loses it.",
+      "stop_reason": "The exact weighted counterexample refutes the transfer from reachability to time. No larger search is needed."
+    }
+  ],
+  "outcome": {
+    "status": "refuted",
+    "summary": "Reducing for reachability can discard an active minimum wait. Keep the edge when that time bound is the target.",
+    "claim": "workflow-dag-preservation:C002"
+  },
+  "claims": [
+    "workflow-dag-preservation:C001",
+    "workflow-dag-preservation:C002"
+  ],
+  "next": null
+}
