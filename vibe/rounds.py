@@ -32,8 +32,14 @@ def _goal(value, where):
         nonblank(value[field], f"{where}.{field}")
 
 
-def _validate(registry, slug, value, earlier):
-    shape(value, "schema_version id previous goal attempts outcome claims next", "round")
+def _validate(registry, slug, value, earlier, *, stored=False):
+    fields = "schema_version id previous goal attempts outcome claims next"
+    if stored and isinstance(value, dict) and "continuation" in value:
+        from .continuation import validate_event
+
+        validate_event(value)
+        fields += " continuation"
+    shape(value, fields, "round")
     require(type(value["schema_version"]) is int and value["schema_version"] == 1, "round schema_version must be 1")
     round_id = value["id"]
     number = _number(slug, round_id)
@@ -88,18 +94,22 @@ def _history(registry, slug, directory):
     paths = sorted(folder(directory).glob("*.json"), key=lambda path: (len(path.stem), path.stem))
     for path in paths:
         row = _read(directory, path.name)
-        _validate(registry, slug, row, history)
+        _validate(registry, slug, row, history, stored=True)
         require(row["id"] == f"{slug}:{path.stem}", f"{path.name}: filename must match the round ID")
         history[row["id"]] = row
     return history
 
 
-def record(registry, slug, source):
+def record(registry, slug, source, *, continuation=None):
     directory = _directory(registry, slug)
     history = _history(registry, slug, directory)
     with source.open("rb") as handle:
         row = _decode(handle.read(MAX_RECORD_BYTES + 1))
     _validate(registry, slug, row, history)
+    if continuation is not None:
+        from .continuation import checkpoint
+
+        checkpoint(registry, slug, history, row, continuation)
     name = row["id"].split(":")[1] + ".json"
     payload = json_text(row).encode("utf-8")
     require(len(payload) <= MAX_RECORD_BYTES, "round record exceeds the byte limit")

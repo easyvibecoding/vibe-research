@@ -10,6 +10,8 @@ The JSON includes the topic question, round history, and the current registry en
 
 ## Lightweight notes at a pivot
 
+For optional time limits and cross-agent verification, see [continue a bounded check](continuation.md).
+
 Explore broadly while a question is open. When you change direction, pause, or hand off, you can use the existing round to leave just what someone needs to resume: what you tried, how far the evidence goes, and where to start next. Keep a failed approach if it helps someone avoid repeating it. No step-by-step reasoning or extra form is needed. Hitting a time or usage limit ends the attempt, not the question.
 
 For example, an illustrative FIFO/LRU note could say: “Checked lengths 0–4 over three page labels with initially empty, two-slot caches; found no FIFO win in that range. Stopped at the budget limit, so the original question is unresolved. Next, check length 5.” That fits in the existing attempt, outcome, and next fields. The registered [ABACB witness](../research/fifo-vs-lru/README.md) is what settles the existence question, with 3 FIFO misses and 4 LRU misses. The stopped search does not.

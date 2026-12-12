@@ -35,7 +35,7 @@ Start your own topic with `python3 research.py scaffold my-topic "What result wo
 
 After an interruption, [resume a bound safe replay](docs/resume.md) without guessing whether an external effect happened.
 
-Between research rounds, use [`round record` and `round context`](docs/research-rounds.md) to keep completed checks, useful failures, and the next question available to another researcher.
+Between research rounds, use [`round record` and `round context`](docs/research-rounds.md) to keep completed checks, useful failures, and the next question available to another researcher. For a timed handoff, [pin the claim and verifier across agents](docs/continuation.md).
 
 Opt formal experiments into [Lean CI](docs/lean-ci.md) to compile and audit their registered propositions on the default branch. For a completed one-off experiment, preserve the build report and mark the topic archived in the catalog.
 

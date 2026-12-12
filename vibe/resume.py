@@ -114,14 +114,23 @@ def inspect(registry, cid, lock, receipts, accepted, path):
     return {"state": "reusable", "checkpoint_sha256": token, "output": expected}
 
 
-def effect(operation, original_receipt, accepted):
-    """Compare local data for the original intent; never query or call a receiver."""
-    target = shape(read_json(operation), "schema_version receiver operation_id intent_sha256", "operation")
+def operation_intent(value):
+    target = shape(value, "schema_version receiver operation_id intent_sha256", "operation")
     require(type(target["schema_version"]) is int and target["schema_version"] == 1, "expected version 1 operation")
     for key in ("receiver", "operation_id"):
         nonblank(target[key], key)
     token = target["intent_sha256"]
     require(isinstance(token, str) and SHA256.fullmatch(token), "invalid operation intent SHA-256")
+    return target
+
+
+def effect(operation, original_receipt, accepted):
+    """Compare local data for the original intent; never query or call a receiver."""
+    return intent_effect(read_json(operation), original_receipt, accepted)
+
+
+def intent_effect(value, original_receipt, accepted):
+    target = operation_intent(value)
     result = {"state": "unknown", "operation_id": target["operation_id"], "reason": "no-accepted-original-receipt"}
     if original_receipt is not None:
         try:

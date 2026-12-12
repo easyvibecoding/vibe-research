@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "median-of-medians:R002",
+  "previous": "median-of-medians:R001",
+  "goal": {
+    "question": "Does the fifth pooled value match the median of the three middle elements?",
+    "scope": "Finish the third group and compare on this witness only.",
+    "stop_condition": "Record both exact values."
+  },
+  "attempts": [{
+    "method": "Sort the three middle elements and separately rank all nine integers.",
+    "scope": "The pinned witness.",
+    "finding": "Group medians [1,3,6] give 3. The pooled median is 4.",
+    "stop_reason": "Found unequal values."
+  }],
+  "outcome": {"status": "refuted", "summary": "Equality fails on the witness.", "claim": "median-of-medians:C001"},
+  "claims": ["median-of-medians:C001"],
+  "next": null
+}

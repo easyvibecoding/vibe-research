@@ -87,6 +87,19 @@ def add_commands(commands, ui):
     record_round = round_actions.add_parser("record", help=ui.text("round_record_help"))
     record_round.add_argument("--from", dest="source", type=Path, required=True, metavar="JSON")
     context_round = round_actions.add_parser("context", help=ui.text("round_context_help"))
+    for action in (record_round, context_round):
+        action.add_argument("--continuation", type=Path, metavar="LOCK", help=ui.text("continuation_help"))
+    record_round.add_argument("--by", metavar="SENDER")
+    record_round.add_argument("--untouched", action="append", default=[], metavar="BRANCH")
+    record_round.add_argument("--operation", type=Path, metavar="LOCAL_OPERATION_JSON")
+    record_round.add_argument("--stopped", action="store_true", help=ui.text("stopped_help"))
+    context_round.add_argument("--pin", metavar="CLAIM", help=ui.text("pin_help"))
+    context_round.add_argument("--budget-seconds", type=int)
+    context_round.add_argument("--out", type=Path, metavar="NEW_LOCK")
+    context_round.add_argument("--after", metavar="ROUND_ID")
+    context_round.add_argument("--receiver")
+    context_round.add_argument("--original-receipt", type=Path, metavar="LOCAL_RECEIPT_JSON")
+    approval_options(context_round)
     assemble_round = round_actions.add_parser("assemble", help=ui.text("round_assemble_help"))
     assemble_round.add_argument("--output", type=Path, metavar="NEW_DIRECTORY")
     accept_round = round_actions.add_parser("accept", help=ui.text("round_accept_help"))
@@ -204,14 +217,22 @@ def dispatch(root, args, ui):
         return int(report["status"] != "passed")
     if command == "round":
         if args.round_action == "record":
-            result = rounds.record(r, args.topic, args.source)
+            require(args.continuation or not (args.by is not None or args.untouched or args.operation or args.stopped),
+                    "checkpoint options require --continuation")
+            result = rounds.record(r, args.topic, args.source, continuation=args if args.continuation else None)
             if args.json:
                 output_json(result)
             else:
                 print(ui.text("round_" + result["status"], **result))
         elif args.round_action == "context":
             report = rounds.context(r, args.topic)
-            if args.json:
+            if (args.pin is not None or args.continuation or args.budget_seconds is not None or args.out
+                    or args.after is not None or args.receiver is not None or args.original_receipt
+                    or args.receipt or args.accept_review):
+                from . import continuation
+
+                output_json(continuation.context(r, report, args))
+            elif args.json:
                 output_json(report)
             else:
                 round_context_summary(ui, report)

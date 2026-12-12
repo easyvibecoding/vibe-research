@@ -1,5 +1,7 @@
 # Resume a bound safe replay
 
+To pass research findings and a next check between agents, use [round continuation](continuation.md). Replay reuse has the stricter requirements below.
+
 `check`, standard `verify`, and `replay --safe` work as before. The optional `resume` command currently qualifies **only** the built-in `paging-data-v1` runner for a claim with that recipe and current accepted verification receipts. It does not extend the replay trust policy or offer a continuation guarantee for trusted-host programs, Lean or arbitrary external tools.
 
 ## Capture and inspect

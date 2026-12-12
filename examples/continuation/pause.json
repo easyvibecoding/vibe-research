@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "median-of-medians:R001",
+  "previous": null,
+  "goal": {
+    "question": "Does the pooled median equal the median of group medians?",
+    "scope": "The nine distinct integers in evidence/witness.json.",
+    "stop_condition": "Compare the two exact values."
+  },
+  "attempts": [{
+    "method": "Take the middle element of each sorted triple in evidence/witness.json.",
+    "scope": "First two groups only.",
+    "finding": "The first two middle elements are 1 and 3.",
+    "stop_reason": "Planned interruption before the third group."
+  }],
+  "outcome": {"status": "unresolved", "summary": "Partial calculation only.", "claim": null},
+  "claims": [],
+  "next": {
+    "question": "Does the fifth pooled value match the median of the three middle elements?",
+    "scope": "Finish the third group and compare on this witness only.",
+    "stop_condition": "Record both exact values."
+  }
+}
