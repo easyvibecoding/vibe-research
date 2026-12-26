@@ -6,7 +6,7 @@
 
 **A small, open-source Python toolkit for reproducible research with humans and coding agents.** Turn one question into a scoped claim, versioned evidence, and a verification path that another person can follow without the original chat. Start with a counterexample, a bounded experiment, or a research note. A paper is optional.
 
-[![Core tests](https://github.com/easyvibecoding/vibe-research/actions/workflows/ci.yml/badge.svg)](https://github.com/easyvibecoding/vibe-research/actions/workflows/ci.yml) · [MIT license](LICENSE) · [v0.6.0](CHANGELOG.md) · Python 3.10+ · standard library only · [Use this template](https://github.com/easyvibecoding/vibe-research/generate)
+[![Core tests](https://github.com/easyvibecoding/vibe-research/actions/workflows/ci.yml/badge.svg)](https://github.com/easyvibecoding/vibe-research/actions/workflows/ci.yml) · [MIT license](LICENSE) · [v0.7.0-beta.1](CHANGELOG.md) · Python 3.10+ · standard library only · [Use this template](https://github.com/easyvibecoding/vibe-research/generate)
 
 ## Run your first result
 
@@ -23,6 +23,18 @@ python3 research.py replay fifo-lru-shortest --safe
 The first two commands only read the metadata and pinned files. The third recomputes the finite result using a built-in **data-only** backend, not a program from the topic. A missing or unsupported backend fails closed. Python and Lean source need distinct, explicit trusted-host authorization; that mode is not a sandbox. [Runner boundaries](docs/runners.md).
 
 Start your own topic with `python3 research.py scaffold my-topic "What result would change my mind?"`. No install step, model account, API key, or network access is needed for the core after cloning.
+
+## Local-first research (beta)
+
+Use a small context rather than loading a whole history. The beta adds local lookup and source reuse without changing proof acceptance:
+
+~~~sh
+python3 research.py focus workflow-dag-preservation
+python3 research.py focus workflow-dag-preservation --query reachability --kind attempt
+python3 research.py source-cache fifo-lru-shortest
+~~~
+
+[Local lookup, optional source downloads, and passive checkpoints](docs/local-lookup.md). The public example may report an unsupported source; only pinned modern arXiv versions are eligible for automated retrieval. Search and cached sources are aids, not proof. Existing continuation locks, independent review, and the gate still apply. A timeout remains unresolved.
 
 ## From evidence to a draft
 

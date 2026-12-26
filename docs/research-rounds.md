@@ -1,6 +1,6 @@
 # Record a research round and pick up the next one
 
-Use a round when someone needs to resume from known results, failed approaches, or an exhausted search budget. From a clean checkout, start with the selected topic's context.
+Use a round when someone needs to resume from known results, failed approaches, or an exhausted search budget. From a clean checkout, start with a bounded [local lookup](local-lookup.md) using `python3 -B research.py focus TOPIC`. Query prior attempts and sources as needed. The complete validated context remains available explicitly:
 
 ```sh
 python3 -B research.py round context median-of-medians --json

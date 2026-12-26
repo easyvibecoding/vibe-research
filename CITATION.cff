@@ -6,8 +6,8 @@ authors:
   - name: "Vibe Research contributors"
 repository-code: "https://github.com/easyvibecoding/vibe-research"
 url: "https://github.com/easyvibecoding/vibe-research"
-version: "0.6.0"
-date-released: 2026-12-09
+version: "0.7.0-beta.1"
+date-released: 2026-12-26
 license: MIT
 keywords:
   - reproducible research

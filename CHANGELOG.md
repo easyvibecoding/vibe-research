@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7.0-beta.1 — Local-first research lookup (prerelease)
+
+- Add bounded incremental local `focus` search across selected topics, with exact IDs, short-text fallback, evidence locators and explicit omissions. The validated full round context remains unchanged.
+- Add opt-in, version-pinned public arXiv source caching with offline-default lookup, content hashes, local text extraction, explicit unsupported/missing states and shared-writer coordination. No cached texts ship in the release.
+- Add optional passive atomic progress checkpoints for deterministic long-running experiments. A completed batch or timeout is not proof acceptance.
+- Shorten model-facing workflow guidance: native goals steer research; retained independent verification and pinned continuation/integration remain unchanged.
+- Beta scope: new deterministic retrieval/checkpoint regressions, not a claim of improved model reasoning or token savings.
+
 ## v0.6.0 — Scoped research integration
 
 - Assemble a multi-stage round against a locked claim. Keep the general argument, instance certificates, and finite checks separate, then bind an independent review to the exact assembled version. This does not run the paper gate.

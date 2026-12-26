@@ -46,6 +46,17 @@ def approval_options(parser):
 
 
 def add_commands(commands, ui):
+    search = commands.add_parser("focus", help="bounded local research context and evidence search")
+    search.add_argument("topic")
+    search.add_argument("--related", action="append", default=[])
+    search.add_argument("--query", default="")
+    search.add_argument("--kind", choices=("all", "attempt", "round", "claim", "note", "source"), default="all")
+    search.add_argument("--limit", type=int, default=8)
+    search.add_argument("--bytes", type=int, default=12000, dest="byte_budget")
+    cache = commands.add_parser("source-cache", allow_abbrev=False, help="reuse versioned public arXiv PDFs locally")
+    cache.add_argument("topic")
+    cache.add_argument("--id", dest="source_id")
+    cache.add_argument("--fetch", action="store_true", help="explicitly download missing supported papers")
     registry = commands.add_parser("registry", help=ui.text("registry_help"))
     registry.add_argument("claim", nargs="?")
     registry.add_argument("--json", action="store_true", help="emit a snapshot suitable for impact --baseline")
@@ -206,6 +217,22 @@ def dispatch(root, args, ui):
     if command == "doi":
         doi_dispatch(root, args, ui)
         return 0
+    if command == "focus":
+        import sys
+
+        from . import focus
+
+        result = focus.focus(root, args.topic, args.related, args.query, args.kind, args.limit, args.byte_budget)
+        sys.stdout.buffer.write(focus.encode(result))
+        return int(bool(result["read_errors"]))
+    if command == "source-cache":
+        from . import source_cache
+
+        result = source_cache.cache(root, args.topic, args.source_id, args.fetch)
+        output_json(result)
+        stats = result["stats"]
+        return int(bool(stats["errors"] or stats["invalid"] or stats["missing"] or stats["text_unavailable"]
+                        or (args.source_id and stats["unsupported"])))
     r = Registry(root)
     if command == "lean-ci":
         if args.lean_action == "plan":

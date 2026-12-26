@@ -6,6 +6,10 @@
 
 Vibe Research 是給研究者與 coding agent 共用的開源 Python 工具。把一句問題整理成有範圍的主張、可追溯的證據，以及不需要讀過原對話也能照做的核對方式。第一份成果可以是精確反例、小型實驗或研究短記，不必先寫成論文。
 
+## 本機優先研究（beta）
+
+使用 `research.py focus TOPIC` 取得有容量上限的研究摘要，以 `--query` 查找失敗路徑。利用 `research.py source-cache TOPIC` 重用本機釘版來源，預設離線；需要補齊支援的版本才顯式使用 `--fetch`。不改變獨立複核、續跑合約與 gate。[操作與範圍](docs/local-lookup.md)。
+
 ## 先跑一個反例
 
 從空快取開始，兩格 FIFO 會不會比兩格 LRU 少未命中？請求序列 **ABACB** 讓 FIFO 未命中 3 次，LRU 4 次。這只反駁指定條件下的普遍主張，不代表 FIFO 通常較好。[反例與重跑指引](research/fifo-vs-lru/README.md)

@@ -6,6 +6,10 @@
 
 Vibe Research es una herramienta de código abierto en Python para investigar con personas y agentes de programación. Convierte una pregunta en una afirmación acotada, evidencia ligada a una versión y un procedimiento que otra persona puede seguir sin leer la conversación original. Un contraejemplo, un experimento pequeño o una nota pueden ser resultados completos.
 
+## Investigación local primero (beta)
+
+Usa `research.py focus TOPIC` para obtener un contexto acotado y `--query` para localizar intentos previos. `research.py source-cache TOPIC` reutiliza referencias versionadas locales, sin red por defecto. `--fetch` activa explícitamente la descarga de versiones compatibles. No cambia la revisión independiente, la continuación ni la validación de las afirmaciones. [Guía de uso y alcance](docs/local-lookup.md).
+
 ## Comprueba un contraejemplo
 
 ¿Puede una caché FIFO vacía de dos entradas tener menos fallos que una LRU vacía de la misma capacidad? Con la secuencia **ABACB**, FIFO registra 3 fallos y LRU, 4. Es un contraejemplo dentro del dominio indicado, no una recomendación general de usar FIFO. [Consulta el ejemplo y su alcance.](research/fifo-vs-lru/README.md)
